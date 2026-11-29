@@ -123,7 +123,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          find dxb/fakeroot/System/Library/Kernels -maxdepth 1 -type f -name 'kernel.*' -print -exec ls -lh {} \\; 2>/dev/null || true
+          find dxb/build/xnu.obj/DEVELOPMENT_ARM64_SWEET -maxdepth 1 -type f -name 'kernel.*' -print -exec ls -lh {} \\; 2>/dev/null || true
+          cp -a dxb/build/xnu.obj/DEVELOPMENT_ARM64_SWEET/kernel.* out/ 2>/dev/null || true
           cp -a dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
           ls -lh out
           (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
