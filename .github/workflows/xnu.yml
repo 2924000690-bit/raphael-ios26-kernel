@@ -53,7 +53,7 @@ jobs:
 
       - name: Inject plain-arm64 Tightbeam stubs
         run: |
-          python3 -c "import base64;exec(base64.b64decode('ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCnA9UGF0aCgnZHhiL2J1aWlklLnNoJykKcz1wLnJlYWRfdGV4dCgpCm9sZD0nICAgIHBbYXRjaGVzXG4gICAgdmVudlxuJwpuZXc9JycnICAgIHBhcmNoZXNcKicnJw=='))"
+          python3 -c "import base64;exec(base64.b64decode('ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCnA9UGF0aCgnZHhiL2J1aWxkLnNoJykKcz1wLnJlYWRfdGV4dCgpCm9sZD0nICAgIHBhdGNoZXNcbiAgICB2ZW52XG4nCm5ldz0nJycgICAgcGF0Y2hlcwogICAgY2F0ID4+ICIke1dPUktfRElSfS94bnUvb3NmbWsva2Vybi9leGNsYXZlcy5jIiA8PCdFT0YnCgovKiByYXBoYWVsIGVhcmx5LWxvZyBsaW5rIHN0dWJzOiBLREsgVGlnaHRiZWFtIGhhcyBubyBwbGFpbiBhcm02NCBzbGljZSAqLwpib29sCm1sX2RldmljZV9pc19wcm9kX2Z1c2VkKHZvaWQpCnsKCXJldHVybiB0cnVlOwp9Cgp2b2lkCnRiX3RyYW5zcG9ydF9zdGFydHVwKHZvaWQpCnsKfQpFT0YKICAgIHZlbnYKJycnCmFzc2VydCBvbGQgaW4gcywgJ3BhdGNoZXMvdmVudiBhbmNob3Igbm90IGZvdW5kJwpzPXMucmVwbGFjZShvbGQsbmV3LDEpCnAud3JpdGVfdGV4dChzKQpwcmludCgnaW5qZWN0ZWQnKQ0K'))"
 
       - name: Host dependencies
         run: |
@@ -157,3 +157,5 @@ jobs:
             echo
             echo "The artifact is an early-log kernel, not a complete iOS 26 boot."
           } >> "$GITHUB_STEP_SUMMARY"
+
+
