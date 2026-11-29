@@ -35,18 +35,14 @@ jobs:
           git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
           git -C dxb checkout -q FETCH_HEAD
           mkdir -p dxb/patches/26.0
-          # The patch bundle is committed in this repository so the build does not
-          # depend on an external upload URL.
           base64 -D -i ios26-port.tar.gz.b64 -o /tmp/ios26-port.tar.gz
           mkdir -p /tmp/ios26-port
           tar -xzf /tmp/ios26-port.tar.gz -C /tmp/ios26-port
           ls -la /tmp/ios26-port/patches
-          # Apply after blacktop's 26.0 patches so the context stays valid.
           cp /tmp/ios26-port/patches/0001-raphael-arm64e-pac-emulation.patch \
              dxb/patches/26.0/zz-0001-raphael-pac.patch
           cp /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch \
              dxb/patches/26.0/zz-0002-raphael-sweet.patch
-          # Make libfirehose build a plain arm64 slice as well.
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
       - name: Host dependencies
@@ -64,10 +60,38 @@ jobs:
           df -h "$GITHUB_WORKSPACE"
 
       - name: Build XNU 12377 (SWEET, ARM64)
+        id: build
         working-directory: dxb
         env:
           MAKEFLAGS: "-k"
-        run: bash build.sh
+        run: |
+          set +e
+          bash build.sh 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          echo "build_exit=$rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "=== first compiler errors ==="
+            grep -nE 'error:|fatal error:|\.c:[0-9]+:[0-9]+: error' build.log | head -30 || true
+            echo "=== last 40 lines ==="
+            tail -40 build.log || true
+            # Surface the first real error as a GitHub annotation so it is visible without log download.
+            first=$(grep -m1 -E 'error:|fatal error:' build.log || true)
+            if [ -n "$first" ]; then
+              echo "::error title=XNU build failed::$first"
+            else
+              echo "::error title=XNU build failed::bash build.sh exited $rc (see build.log artifact)"
+            fi
+            exit "$rc"
+          fi
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xnu-build-log
+          path: dxb/build.log
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Collect kernel
         if: always()
@@ -99,6 +123,12 @@ jobs:
             echo "- kernel config: $KERNEL_CONFIG"
             echo "- machine: $MACHINE_CONFIG"
             echo "- arch: $ARCH_CONFIG"
+            echo "- build result: ${{ steps.build.outcome }}"
+            echo
+            echo "### Last build log lines"
+            echo '```'
+            tail -40 dxb/build.log 2>/dev/null || true
+            echo '```'
             echo
             echo "The artifact is an early-log kernel, not a complete iOS 26 boot."
           } >> "$GITHUB_STEP_SUMMARY"
