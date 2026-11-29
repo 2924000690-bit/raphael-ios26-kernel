@@ -65,13 +65,19 @@ jobs:
           xcrun --find iig
           df -h "$GITHUB_WORKSPACE"
 
-      - name: Stub missing SWEET board library
+      - name: Arm SWEET board library watcher
         run: |
-          KDK=$(ls -d /Library/Developer/KDKs/KDK_*.kdk | sort -V | tail -1)
-          LIB="$KDK/System/Library/KernelSupport"
+          cat > /tmp/sweet_lib_watch.sh <<'EOS'
+          while [ ! -d /Library/Developer/KDKs/KDK_26.5_25F71.kdk ]; do sleep 1; done
+          LIB=/Library/Developer/KDKs/KDK_26.5_25F71.kdk/System/Library/KernelSupport
           sudo mkdir -p "$LIB"
-          sudo ar rcs "$LIB/libSWEET.os.DEVELOPMENT.a"
-          ls -l "$LIB/libSWEET.os.DEVELOPMENT.a"
+          echo 'void __sweet_board_stub(void) {}' > /tmp/sweet_board_stub.c
+          clang -c /tmp/sweet_board_stub.c -o /tmp/sweet_board_stub.o
+          sudo ar rcs "$LIB/libSWEET.os.DEVELOPMENT.a" /tmp/sweet_board_stub.o
+          echo done > /tmp/sweet_lib_watch.log
+          EOS
+          nohup bash /tmp/sweet_lib_watch.sh > /tmp/sweet_lib_watch.out 2>&1 &
+          echo "watcher started"
       - name: Build XNU 12377 (SWEET, ARM64)
         id: build
         working-directory: dxb
