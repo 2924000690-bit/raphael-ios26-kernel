@@ -39,6 +39,10 @@ jobs:
           mkdir -p /tmp/ios26-port
           tar -xzf /tmp/ios26-port.tar.gz -C /tmp/ios26-port
           ls -la /tmp/ios26-port/patches
+          # SWEET SCHED_BASE was copied from the old ios-sweet config and omitted the
+          # timeshare run_queue; XNU 12377 arm64 needs it even when Clutch is enabled.
+          sed -i '' 's/config_sched_traditional config_sched_multiq/config_sched_timeshare_core config_sched_traditional config_sched_multiq/' \
+            /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch
           cp /tmp/ios26-port/patches/0001-raphael-arm64e-pac-emulation.patch \
              dxb/patches/26.0/zz-0001-raphael-pac.patch
           cp /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch \
@@ -71,10 +75,9 @@ jobs:
           echo "build_exit=$rc"
           if [ "$rc" -ne 0 ]; then
             echo "=== first compiler errors ==="
-            grep -nE 'error:|fatal error:|\.c:[0-9]+:[0-9]+: error' build.log | head -30 || true
+            grep -nE 'error:|fatal error:|\\.c:[0-9]+:[0-9]+: error' build.log | head -30 || true
             echo "=== last 40 lines ==="
             tail -40 build.log || true
-            # Surface the first real error as a GitHub annotation so it is visible without log download.
             first=$(grep -m1 -E 'error:|fatal error:' build.log || true)
             if [ -n "$first" ]; then
               echo "::error title=XNU build failed::$first"
@@ -98,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          find dxb/fakeroot/System/Library/Kernels -maxdepth 1 -type f -name 'kernel.*' -print -exec ls -lh {} \; 2>/dev/null || true
+          find dxb/fakeroot/System/Library/Kernels -maxdepth 1 -type f -name 'kernel.*' -print -exec ls -lh {} \\; 2>/dev/null || true
           cp -a dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
           ls -lh out
           (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
