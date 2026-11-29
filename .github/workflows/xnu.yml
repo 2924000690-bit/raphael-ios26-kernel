@@ -135,7 +135,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xnu-ios26-raphael-kernel
-          path: out/
+          path: |
+            out/
+            dxb/build/xnu.obj/DEVELOPMENT_ARM64_SWEET/kernel.*
           if-no-files-found: warn
           retention-days: 30
 
