@@ -65,6 +65,13 @@ jobs:
           xcrun --find iig
           df -h "$GITHUB_WORKSPACE"
 
+      - name: Stub missing SWEET board library
+        run: |
+          KDK=$(ls -d /Library/Developer/KDKs/KDK_*.kdk | sort -V | tail -1)
+          LIB="$KDK/System/Library/KernelSupport"
+          sudo mkdir -p "$LIB"
+          sudo ar rcs "$LIB/libSWEET.os.DEVELOPMENT.a"
+          ls -l "$LIB/libSWEET.os.DEVELOPMENT.a"
       - name: Build XNU 12377 (SWEET, ARM64)
         id: build
         working-directory: dxb
