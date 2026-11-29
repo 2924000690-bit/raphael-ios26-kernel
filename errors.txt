@@ -1,0 +1,195 @@
+### grep error/fatal/undefined/No rule/make Error
+48:[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/link_kdk.patch (already upstream, previously applied, or malformed): error: patch failed: makedefs/MakeInc.def:1095
+49:error: makedefs/MakeInc.def: patch does not apply
+50:[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/remove_applefeatures_include.patch (already upstream, previously applied, or malformed): error: patch failed: osfmk/vm/vm_resident.c:61
+51:error: osfmk/vm/vm_resident.c: patch does not apply
+3847:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][2](clscook_ELF64.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3848:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][3](clscook.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3849:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][5](cook.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3850:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][6](data.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3851:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][7](gelf.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3852:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][8](getehdr.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3853:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][9](getident.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3854:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][10](getscn.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3855:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][11](getshdr.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3856:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][12](input.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3857:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][13](kind.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3858:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][14](ndxscn.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3859:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][15](nextscn.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3860:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][16](strptr.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3861:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][17](xlate.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3862:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][18](begin.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3863:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][19](end.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3864:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][20](error.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3865:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][21](getdata.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3866:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][23](xlate64.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+3867:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/dtrace.build/Release/ctfdump.build/Objects-normal/x86_64/ctfdump_lto.o) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4165:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][2](clscook_ELF64.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4166:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][3](clscook.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4167:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][5](cook.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4168:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][6](data.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4169:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][7](gelf.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4170:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][8](getehdr.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4171:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][9](getident.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4172:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][10](getscn.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4173:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][11](getshdr.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4174:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][12](input.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4175:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][13](kind.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4176:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][14](ndxscn.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4177:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][15](nextscn.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4178:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][16](strptr.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4179:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][17](xlate.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4180:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][18](begin.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4181:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][19](end.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4182:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][20](error.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4183:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][21](getdata.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4184:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][23](xlate64.o)) was built for newer 'macOS' version (26.5) than being linked (12.4)
+4185:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/dtrace.obj/dtrace.build/Release/ctfdump.build/Objects-normal/arm64/ctfdump_lto.o) was built for newer 'macOS' version (26.5) than being linked (12.4)
+79346:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:359:42: error: no member named 'rm_instructions' in 'struct recount_metrics'
+79349:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:360:42: error: no member named 'rm_cycles' in 'struct recount_metrics'
+79352:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:361:40: error: no member named 'rm_instructions' in 'struct recount_metrics'
+79355:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:362:40: error: no member named 'rm_cycles' in 'struct recount_metrics'
+79358:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:386:51: error: no member named 'rm_instructions' in 'struct recount_metrics'
+79361:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:387:45: error: no member named 'rm_instructions' in 'struct recount_metrics'
+79364:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:388:51: error: no member named 'rm_cycles' in 'struct recount_metrics'
+79367:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/bsd/dev/monotonic.c:389:45: error: no member named 'rm_cycles' in 'struct recount_metrics'
+1356639:   62 | MACHINE_TIMEOUT_SPEC_DECL(sched_preemption_dis/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/san/san/memintrinsics.ha:b106l:e1_threshold: warning: identifier '__nosan_strlcmp' is reserved because it starts with '__' [-Wreserved-identifier]
+2718642: |         i  f125  | (        maassertf(held_cond, "smr_cshe_raisasleirzte_de_nlaobald: lock not ehde_ld"); \
+3524049:_log_s _os_log_default194 |         (mach_assert_enabled() || __Abu_ARGS__),/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/osfmk/kern/recount.c:531:34: error: no member named 'rm_cycles' in 'struct recount_metrics'
+3524080:/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/osfmk/kern/recount.c:545:40: error: no member named 'rm_instructions' in 'struct recount_metrics'
+3610367:(held  _201c | o        nidf,  ("msamcrh__saesrsiearlti_zeenda_bloald: lock not hed_expr(ex) && __bueilldt"i)n;_ e\x
+3630735: 1190 | struct __nx_stats_channel_error:s 2{
+4151644:  194serialized_loa |         (mach_assert_enabld: lock not held"); \
+4712834:   94 | typedeefd _loald: lock n_o_itn theld"6)4_;t  \
+5110634:C/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/osfmk/kern/assert.h: could: f70ail */  \
+5866991:  125 |         a s_s_er/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/osfmk/kern/assert.he:s220u:l6rtf(held_cond, "smr_serialized_load: lock not held: note: expanded from macro 'assert3u'
+5976419:  125 |         assertf(held: note: _cond, "smr_serialized_load: lock not held"); \
+6300148:_serialized_  lo125a |         assertIn file included from f(held: lock not /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/osfmk/ipc/ipc_space.h:84:
+6432094:oa/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/xnu/osfmk/kern/assert.hd::134 :l37ock not held: note: expanded from macro 'mach_assert_enabled'
+6515925:defi 1257 |         smrmach_vmot:389:38ne m_seri_rea held: note: expanded from macro 'CAST_ASSERT_SAFE'a
+6798661:  e748d |                 saved_state32(iss)-_>store_relaxeld: lock not rheld"); \
+6852375:zed  _186s | t        osrmer__rseelraixaeld: loUc2ks :
+6890165:   201 |         infd, "smr1488_ | s        e r i   ((vmoach_assaerlizedid *)to_enab_storse__prterl_alxoeld: lock noad_and_ereads_ee(xeplte held")r(ex) && __builtin_expect(!(ex), 0L)) {      \
+7665085:make: *** [install] Error 2
+
+### last 120 lines
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2857:5: warning: identifier '__pthread_markcancel' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2857 | int __pthread_markcancel(struct proc *, struct __pthread_markcancel_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2858:5: warning: identifier '__pthread_canceled' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2858 | int __pthread_canceled(struct proc *, struct __pthread_canceled_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2859:5: warning: identifier '__semwait_signal' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2859 | int __semwait_signal(struct proc *, struct __semwait_signal_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2875:5: warning: identifier '__pthread_chdir' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2875 | int __pthread_chdir(struct proc *, struct __pthread_chdir_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2876:5: warning: identifier '__pthread_fchdir' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2876 | int __pthread_fchdir(struct proc *, struct __pthread_fchdir_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2897:5: warning: identifier '__mac_execve' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2897 | int __mac_execve(struct proc *, struct __mac_execve_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2899:5: warning: identifier '__mac_syscall' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2899 | int __mac_syscall(struct proc *, struct __mac_syscall_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2900:5: warning: identifier '__mac_get_file' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2900 | int __mac_get_file(struct proc *, struct __mac_get_file_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2901:5: warning: identifier '__mac_set_file' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2901 | int __mac_set_file(struct proc *, struct __mac_set_file_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2902:5: warning: identifier '__mac_get_link' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2902 | int __mac_get_link(struct proc *, struct __mac_get_link_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2903:5: warning: identifier '__mac_set_link' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2903 | int __mac_set_link(struct proc *, struct __mac_set_link_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2904:5: warning: identifier '__mac_get_proc' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2904 | int __mac_get_proc(struct proc *, struct __mac_get_proc_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2905:5: warning: identifier '__mac_set_proc' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2905 | int __mac_set_proc(struct proc *, struct __mac_set_proc_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2906:5: warning: identifier '__mac_get_fd' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2906 | int __mac_get_fd(struct proc *, struct __mac_get_fd_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2907:5: warning: identifier '__mac_set_fd' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2907 | int __mac_set_fd(struct proc *, struct __mac_set_fd_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2908:5: warning: identifier '__mac_get_pid' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2908 | int __mac_get_pid(struct proc *, struct __mac_get_pid_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2951:5: warning: identifier '__sigwait_nocancel' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2951 | int __sigwait_nocancel(struct proc *, struct __sigwait_nocancel_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2952:5: warning: identifier '__semwait_signal_nocancel' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2952 | int __semwait_signal_nocancel(struct proc *, struct __semwait_signal_nocancel_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2953:5: warning: identifier '__mac_mount' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2953 | int __mac_mount(struct proc *, struct __mac_mount_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2955:5: warning: identifier '__mac_get_mount' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2955 | int __mac_get_mount(struct proc *, struct __mac_get_mount_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:2958:5: warning: identifier '__mac_getfsstat' is reserved because it starts with '__' [-Wreserved-identifier]
+ 2958 | int __mac_getfsstat(struct proc *, struct __mac_getfsstat_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3081:5: warning: identifier '__nexus_open' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3081 | int __nexus_open(struct proc *, struct __nexus_open_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3082:5: warning: identifier '__nexus_register' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3082 | int __nexus_register(struct proc *, struct __nexus_register_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3083:5: warning: identifier '__nexus_deregister' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3083 | int __nexus_deregister(struct proc *, struct __nexus_deregister_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3084:5: warning: identifier '__nexus_create' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3084 | int __nexus_create(struct proc *, struct __nexus_create_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3085:5: warning: identifier '__nexus_destroy' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3085 | int __nexus_destroy(struct proc *, struct __nexus_destroy_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3086:5: warning: identifier '__nexus_get_opt' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3086 | int __nexus_get_opt(struct proc *, struct __nexus_get_opt_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3087:5: warning: identifier '__nexus_set_opt' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3087 | int __nexus_set_opt(struct proc *, struct __nexus_set_opt_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3088:5: warning: identifier '__channel_open' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3088 | int __channel_open(struct proc *, struct __channel_open_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3089:5: warning: identifier '__channel_get_info' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3089 | int __channel_get_info(struct proc *, struct __channel_get_info_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3090:5: warning: identifier '__channel_sync' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3090 | int __channel_sync(struct proc *, struct __channel_sync_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3091:5: warning: identifier '__channel_get_opt' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3091 | int __channel_get_opt(struct proc *, struct __channel_get_opt_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3092:5: warning: identifier '__channel_set_opt' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3092 | int __channel_set_opt(struct proc *, struct __channel_set_opt_args *, int *);
+      |     ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/build/xnu.obj/EXPORT_HDRS/bsd/sys/sysproto.h:3113:5: warning: identifier '__mach_bridge_remote_time' is reserved because it starts with '__' [-Wreserved-identifier]
+ 3113 | int __mach_bridge_remote_time(struct proc *, struct __mach_bridge_remote_time_args *, uint64_t *);
+      |     ^
+1234 warnings generated.
+639 warnings generated.
+1343 warnings generated.
+535 warnings generated.
+986 warnings generated.
+make[7]: Target `do_build_all' not remade because of errors.
+make[6]: *** [build_all] Error 2
+make[5]: *** [do_all] Error 2
+make[5]: Target `do_build_all' not remade because of errors.
+make[4]: *** [build_all] Error 2
+make[3]: *** [build_all_recurse_into_conf] Error 2
+make[3]: Target `build_all' not remade because of errors.
+make[2]: *** [build_all_recurse_into_bsd] Error 2
+make[2]: Target `build_all' not remade because of errors.
+make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^SWEET] Error 2
+make[1]: Target `install' not remade because of errors.
+make: *** [install] Error 2
