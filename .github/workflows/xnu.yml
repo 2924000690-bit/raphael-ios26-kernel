@@ -8,6 +8,7 @@ on:
       - ".github/workflows/xnu.yml"
       - "README.md"
       - "ios26-port.tar.gz.b64"
+      - "patches/0003-raphael-sweet-platform-stubs.patch"
 
 concurrency:
   group: xnu-ios26-raphael-${{ github.ref }}
@@ -47,6 +48,8 @@ jobs:
              dxb/patches/26.0/zz-0001-raphael-pac.patch
           cp /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch \
              dxb/patches/26.0/zz-0002-raphael-sweet.patch
+          cp patches/0003-raphael-sweet-platform-stubs.patch \
+             dxb/patches/26.0/zz-0003-raphael-stubs.patch
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
       - name: Host dependencies
@@ -68,6 +71,9 @@ jobs:
         working-directory: dxb
         env:
           MAKEFLAGS: "-k"
+          # XNU 12377 defaults ARM64 to arm64e. SWEET is a plain arm64 (no PAC),
+          # so force the Mach-O arch before MakeInc.def turns arm64 into arm64e.
+          ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG: arm64
         run: |
           set +e
           bash build.sh 2>&1 | tee build.log
