@@ -2,6 +2,9 @@ name: dump-xnu-log
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/dump-log.yml"
 
 permissions:
   contents: write
