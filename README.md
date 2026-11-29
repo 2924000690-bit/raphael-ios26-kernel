@@ -16,3 +16,5 @@ Redmi K20 Pro (`raphael`, SM8150) 的 XNU 12377 / iOS 26 **early-log 内核**构
 ## 当前缺口
 
 这个内核还没有 raphael 的 UFS/DSI/触摸/APFS/root switch 驱动，因此即使编译成功也只能用于 early log 验证。
+
+<!-- trigger: 2026-11-29 -->
