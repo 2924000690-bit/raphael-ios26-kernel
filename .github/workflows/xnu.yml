@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/xnu.yml"
       - "README.md"
+      - "ios26-port.tar.gz.b64"
 
 concurrency:
   group: xnu-ios26-raphael-${{ github.ref }}
@@ -34,10 +35,10 @@ jobs:
           git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
           git -C dxb checkout -q FETCH_HEAD
           mkdir -p dxb/patches/26.0
-          # Patches are downloaded from the release asset generated for this port.
-          curl -fsSL --retry 4 --retry-all-errors \
-            "https://aka.doubaocdn.com/s/5OjH71PJxR" \
-            -o /tmp/ios26-port.tar.gz
+          # The patch bundle is committed in this repository so the build does not
+          # depend on an external upload URL.
+          base64 -D -i ios26-port.tar.gz.b64 -o /tmp/ios26-port.tar.gz
+          mkdir -p /tmp/ios26-port
           tar -xzf /tmp/ios26-port.tar.gz -C /tmp/ios26-port
           ls -la /tmp/ios26-port/patches
           # Apply after blacktop's 26.0 patches so the context stays valid.
