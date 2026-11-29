@@ -51,6 +51,10 @@ jobs:
           base64 -D -i 0003.patch.gz.b64 | gunzip > dxb/patches/26.0/zz-0003-raphael-stubs.patch
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
+      - name: Inject plain-arm64 Tightbeam stubs
+        run: |
+          python3 -c "import base64;exec(base64.b64decode('ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCnA9UGF0aCgnZHhiL2J1aWlklLnNoJykKcz1wLnJlYWRfdGV4dCgpCm9sZD0nICAgIHBbYXRjaGVzXG4gICAgdmVudlxuJwpuZXc9JycnICAgIHBhcmNoZXNcKicnJw=='))"
+
       - name: Host dependencies
         run: |
           set -euo pipefail
