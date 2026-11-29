@@ -1,0 +1,103 @@
+name: xnu-ios26-raphael
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/xnu.yml"
+      - "README.md"
+
+concurrency:
+  group: xnu-ios26-raphael-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DXB_REPO: https://github.com/blacktop/darwin-xnu-build
+  DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+  MACOS_VERSION: "26.5"
+  KERNEL_CONFIG: "DEVELOPMENT"
+  ARCH_CONFIG: "ARM64"
+  MACHINE_CONFIG: "SWEET"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch darwin-xnu-build
+        run: |
+          set -euo pipefail
+          git init -q dxb
+          git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
+          git -C dxb checkout -q FETCH_HEAD
+          mkdir -p dxb/patches/26.0
+          # Patches are downloaded from the release asset generated for this port.
+          curl -fsSL --retry 4 --retry-all-errors \
+            "https://aka.doubaocdn.com/s/5OjH71PJxR" \
+            -o /tmp/ios26-port.tar.gz
+          tar -xzf /tmp/ios26-port.tar.gz -C /tmp/ios26-port
+          ls -la /tmp/ios26-port/patches
+          # Apply after blacktop's 26.0 patches so the context stays valid.
+          cp /tmp/ios26-port/patches/0001-raphael-arm64e-pac-emulation.patch \
+             dxb/patches/26.0/zz-0001-raphael-pac.patch
+          cp /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch \
+             dxb/patches/26.0/zz-0002-raphael-sweet.patch
+          # Make libfirehose build a plain arm64 slice as well.
+          sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
+
+      - name: Host dependencies
+        run: |
+          set -euo pipefail
+          brew install jq gum bash cmake ninja
+          printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
+          sudo chmod +x /usr/local/bin/xcodes
+          XC=/Applications/Xcode_26.6.app
+          test -d "$XC" || XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          xcrun --find iig
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Build XNU 12377 (SWEET, ARM64)
+        working-directory: dxb
+        env:
+          MAKEFLAGS: "-k"
+        run: bash build.sh
+
+      - name: Collect kernel
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          find dxb/fakeroot/System/Library/Kernels -maxdepth 1 -type f -name 'kernel.*' -print -exec ls -lh {} \; 2>/dev/null || true
+          cp -a dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
+          ls -lh out
+          (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
+          cat out/SHA256SUMS 2>/dev/null || true
+
+      - name: Upload kernel artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xnu-ios26-raphael-kernel
+          path: out/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## XNU 12377 / SWEET / raphael"
+            echo
+            echo "- macOS: $MACOS_VERSION"
+            echo "- kernel config: $KERNEL_CONFIG"
+            echo "- machine: $MACHINE_CONFIG"
+            echo "- arch: $ARCH_CONFIG"
+            echo
+            echo "The artifact is an early-log kernel, not a complete iOS 26 boot."
+          } >> "$GITHUB_STEP_SUMMARY"
