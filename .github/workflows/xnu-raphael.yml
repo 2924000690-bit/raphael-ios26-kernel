@@ -1,0 +1,142 @@
+name: xnu-ios26-raphael
+
+on:
+  workflow_dispatch:
+    inputs:
+      machine_config:
+        description: xnu MACHINE_CONFIG
+        default: BERGAMOTA
+      keep_going:
+        description: make -k
+        default: "true"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/xnu-raphael.yml"
+      - "fixes/**"
+
+concurrency:
+  group: xnu-ios26-raphael-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DXB_REPO: https://github.com/blacktop/darwin-xnu-build
+  DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+  MACOS_VERSION: "26.5"
+  KERNEL_CONFIG: "DEVELOPMENT"
+  MACHINE_CONFIG: ${{ inputs.machine_config || 'BERGAMOTA' }}
+  BERG_REPO: https://codeload.github.com/ry-diffusion/Bergamota/tar.gz/refs/heads/ios26
+  RAPH_REPO: https://codeload.github.com/Gsjsjzhznsz/UniXNU-raphael-iOS18-K20Pro/tar.gz/refs/heads/main
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch build script and assemble patch stack
+        run: |
+          set -euo pipefail
+          git init -q dxb
+          git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
+          git -C dxb checkout -q FETCH_HEAD
+
+          curl -sSL -o /tmp/berg.tgz "$BERG_REPO"
+          curl -sSL -o /tmp/raph.tgz "$RAPH_REPO"
+          mkdir -p /tmp/src && tar xzf /tmp/berg.tgz -C /tmp/src && tar xzf /tmp/raph.tgz -C /tmp/src
+          BERG=$(ls -d /tmp/src/Bergamota-*)
+          RAPH=$(ls -d /tmp/src/UniXNU-raphael-*)
+
+          PDIR=dxb/patches/26.0
+          mkdir -p "$PDIR"
+
+          # 1) Bergamota iOS 26 baseline (the same series their CI builds for beryllium)
+          for f in "$BERG"/xnu/patches-12377/*.patch "$BERG"/xnu/patches-12377/*.sh; do
+            [ -e "$f" ] || continue
+            base=$(basename "$f")
+            case "$base" in 0290-*|0291-*) continue;; esac
+            cp "$f" "$PDIR/zz-bergamota-$base"
+          done
+
+          # 2) raphael delta, taken from the working iOS 18 port (0260-0295)
+          RPS="$RAPH/xnu/patches-11215"
+          for f in "$RPS"/02[6-9]*-*.patch; do
+            [ -e "$f" ] || continue
+            base=$(basename "$f")
+            case "$base" in 0290-*|0291-*) continue;; esac
+            cp "$f" "$PDIR/zz-raphael-$base"
+          done
+          # aux sources the raphael series installs (sweet scanout + DSI DCS)
+          cp "$RPS/sweet_scanout.c" "$RPS/sweet_scanout.h" "$RPS/raphael_dsi.c" "$RPS/raphael_dsi.h" "$PDIR/"
+          cp "$RPS/0268-stage-sweet-scanout.sh" "$PDIR/zz-raphael-0268-stage.sh"
+          cp "$RPS/0274-stage-raphael-dsi.sh" "$PDIR/zz-raphael-0274-stage.sh"
+
+          # 3) local fixes, applied last
+          if [ -d fixes ] && ls fixes/*.patch >/dev/null 2>&1; then
+            for f in fixes/*.patch; do cp "$f" "$PDIR/zz-fix-$(basename "$f")"; done
+          fi
+
+          # libfirehose_kernel is arm64e-only; our kernel is plain arm64
+          sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
+
+          # dxb only warns on a failed patch; for our stack that silently drops drivers
+          python3 - <<'PY'
+          p = 'dxb/build.sh'
+          s = open(p).read()
+          needle = '                warning "Skipping patch ${PATCH} (already upstream, previously applied, or malformed): ${APPLY_CHECK}"\n'
+          assert needle in s, 'build.sh patches() layout changed'
+          s = s.replace(needle, needle + '                case "$(basename "${PATCH}")" in zz-*) error "our patch does not apply: ${PATCH}"; exit 1 ;; esac\n')
+          open(p, 'w').write(s)
+          PY
+          ls "$PDIR" | head -50
+          echo "--- patch counts ---"
+          ls "$PDIR" | grep -c '^zz-bergamota-' || true
+          ls "$PDIR" | grep -c '^zz-raphael-' || true
+
+      - name: Deps
+        run: |
+          set -euo pipefail
+          brew install jq gum bash cmake ninja
+          printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
+          sudo chmod +x /usr/local/bin/xcodes
+          XC=$(ls -d /Applications/Xcode_26.*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          xcrun --find iig
+
+      - name: Build
+        working-directory: dxb
+        env:
+          MAKEFLAGS: ${{ inputs.keep_going == 'false' && '' || '-k' }}
+        run: |
+          set +e
+          bash build.sh > build.log 2>&1
+          rc=$?
+          grep -aE "error:|our patch does not apply|Applying patch|Skipping patch" build.log | grep -v warning | head -200
+          tail -30 build.log
+          exit $rc
+
+      - name: Error summary
+        if: always()
+        run: |
+          mkdir -p out
+          grep -aoE "[A-Za-z0-9_./+-]+\.(c|cpp|h|hpp|s|iig)(:[0-9]+){1,2}: (fatal )?error: .*" dxb/build.log | sed 's|.*/dxb/||' | sort | uniq -c | sort -rn > out/errors.txt || true
+          wc -l out/errors.txt; head -80 out/errors.txt
+          gzip -c dxb/build.log > out/build.log.gz || true
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp -R dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
+          (cd out && shasum -a 256 kernel.* 2>/dev/null > SHA256SUMS) || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-kernel
+          path: out/
+          if-no-files-found: warn
