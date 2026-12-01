@@ -59,12 +59,15 @@ jobs:
             cp "$f" "$PDIR/zz-bergamota-$base"
           done
 
-          # 2) raphael delta, taken from the working iOS 18 port (0260-0295)
+          # 2) raphael delta, taken from the working iOS 18 port (0260-0293)
+          #    0290/0291 = hakios wifi (beryllium staging only)
+          #    0294/0295 = sleh diagnostics calling sweet_gic_spi_dispatch, which
+          #                only exists in the iOS 18 tree -> undefined at link
           RPS="$RAPH/xnu/patches-11215"
           for f in "$RPS"/02[6-9]*-*.patch; do
             [ -e "$f" ] || continue
             base=$(basename "$f")
-            case "$base" in 0290-*|0291-*) continue;; esac
+            case "$base" in 0290-*|0291-*|0294-*|0295-*) continue;; esac
             cp "$f" "$PDIR/zz-raphael-$base"
           done
           # aux sources the raphael series installs (sweet scanout + DSI DCS)
@@ -123,6 +126,7 @@ jobs:
           mkdir -p out
           grep -aoE "[A-Za-z0-9_./+-]+\.(c|cpp|h|hpp|s|iig)(:[0-9]+){1,2}: (fatal )?error: .*" dxb/build.log | sed 's|.*/dxb/||' | sort | uniq -c | sort -rn > out/errors.txt || true
           wc -l out/errors.txt; head -80 out/errors.txt
+          grep -aE "^ld: |Undefined symbols" -A6 dxb/build.log | head -60 > out/link-errors.txt || true
           gzip -c dxb/build.log > out/build.log.gz || true
 
       - name: Collect
