@@ -5,7 +5,7 @@ on:
     inputs:
       machine_config:
         description: xnu MACHINE_CONFIG
-        default: BERGAMOTA
+        default: SWEET
       keep_going:
         description: make -k
         default: "true"
@@ -24,7 +24,7 @@ env:
   DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
   MACOS_VERSION: "26.5"
   KERNEL_CONFIG: "DEVELOPMENT"
-  MACHINE_CONFIG: ${{ inputs.machine_config || 'BERGAMOTA' }}
+  MACHINE_CONFIG: ${{ inputs.machine_config || 'SWEET' }}
   BERG_REPO: https://codeload.github.com/ry-diffusion/Bergamota/tar.gz/refs/heads/ios26
   RAPH_REPO: https://codeload.github.com/Gsjsjzhznsz/UniXNU-raphael-iOS18-K20Pro/tar.gz/refs/heads/main
 
@@ -51,7 +51,7 @@ jobs:
           PDIR=dxb/patches/26.0
           mkdir -p "$PDIR"
 
-          # 1) Bergamota iOS 26 baseline (the same series their CI builds for beryllium)
+          # 1) Bergamota iOS 26 baseline (the same series their CI builds)
           for f in "$BERG"/xnu/patches-12377/*.patch "$BERG"/xnu/patches-12377/*.sh; do
             [ -e "$f" ] || continue
             base=$(basename "$f")
@@ -89,8 +89,7 @@ jobs:
           s = s.replace(needle, needle + '                case "$(basename "${PATCH}")" in zz-*) error "our patch does not apply: ${PATCH}"; exit 1 ;; esac\n')
           open(p, 'w').write(s)
           PY
-          ls "$PDIR" | head -50
-          echo "--- patch counts ---"
+          echo "MACHINE_CONFIG=$MACHINE_CONFIG"
           ls "$PDIR" | grep -c '^zz-bergamota-' || true
           ls "$PDIR" | grep -c '^zz-raphael-' || true
 
