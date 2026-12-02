@@ -45,9 +45,10 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/rel"
           TAG="${{ inputs.tag }}"
-          gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "iOS 26 root simg ($TAG)" \
+          REPO="${{ github.repository }}"
+          gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$REPO" --title "iOS 26 root simg ($TAG)" \
               --notes "HFS+ root image for raphael (iOS 26.6.2 / iPhone 11, 23G90). Built and verified by the ios26-root workflow, relayed from artifact ${{ inputs.artifact_id }}."
-          gh release upload "$TAG" root.simg.part.* SHA256SUMS --clobber
+          gh release upload "$TAG" -R "$REPO" root.simg.part.* SHA256SUMS --clobber
           echo "--- release assets ---"
-          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)  \(.size) B"'
+          gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[] | "\(.name)  \(.size) B"'
