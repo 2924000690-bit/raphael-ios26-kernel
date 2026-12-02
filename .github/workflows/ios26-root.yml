@@ -28,31 +28,6 @@ jobs:
           sysctl -n hw.ncpu
           df -h /
           for t in python3 newfs_hfs hdiutil fsck_hfs codesign brew git curl split; do printf '%-12s %s\n' "$t" "$(command -v $t || echo MISSING)"; done
-      - name: free-disk
-        run: |
-          sudo mdutil -a -i off || true
-          sudo rm -rf /Applications/Xcode*.app
-          sudo rm -rf ~/Library/Developer/CoreSimulator
-          df -h /
-      - name: ipsw
-        run: |
-          brew install blacktop/tap/ipsw
-          ipsw version
-      - name: url-speed
-        run: |
-          set -x
-          URL=$(ipsw download ipsw --device iPhone12,1 --version 26.6.2 --urls | tail -1)
-          echo "URL=$URL"
-          curl -sI "$URL" | head -8
-          curl -L --max-time 90 -r 0-209715199 -o /tmp/t.bin "$URL" -w 'DL size=%{size_download} secs=%{time_total} speed=%{speed_download}\n'
-          ls -l /tmp/t.bin
-      - name: bergamota-plan
-        run: |
-          git clone --depth 1 -b ios26 https://github.com/ry-diffusion/Bergamota.git /tmp/bergamota
-          cd /tmp/bergamota
-          RENEGADE_TARGET=ios26 python3 -I tools/renegade/targets.py
-          echo '--- plan ---'
-          RENEGADE_TARGET=ios26 python3 -I tools/renegade/renegade_platform.py --plan macos 2>&1 | head -60
 
   build:
     if: ${{ inputs.mode == 'build' }}
@@ -72,21 +47,31 @@ jobs:
           brew install blacktop/tap/ipsw
           ipsw version
           python3 -V
+          curl --version | head -1
       - name: checkout
         run: |
           git clone --depth 1 -b ios26 https://github.com/ry-diffusion/Bergamota.git "$RUNNER_TEMP/bergamota"
           cp "$GITHUB_WORKSPACE/.ci/patch_detach.py" "$RUNNER_TEMP/bergamota/"
-      - name: patch-detach
+      - name: patch
         working-directory: ${{ runner.temp }}/bergamota
         run: |
           python3 -I patch_detach.py
-          grep -n "detach retried\|for _i in range(4)" tools/renegade/mkroot-full.py
+          echo "--- verification ---"
+          grep -n "detach retried" tools/renegade/mkroot-full.py
+          grep -n "retry-all-errors" tools/remotezip.py
+          grep -n "optional /bin/sh\|optional /" tools/renegade/mkroot-full.py || true
       - name: fetch
         working-directory: ${{ runner.temp }}/bergamota
         env:
           RENEGADE_TARGET: ios26
         run: |
-          tools/renegade/renegade fetch
+          ok=0
+          for i in 1 2 3 4 5 6 7 8; do
+            if tools/renegade/renegade fetch; then ok=1; echo "fetch ok on attempt $i"; break; fi
+            echo "::warning::fetch attempt $i failed, retrying in 30s (remotezip resumes)"
+            sleep 30
+          done
+          if [ "$ok" != 1 ]; then echo "::error::fetch failed after 8 attempts"; exit 1; fi
           df -h /
           du -sh research/ios26/ipsw/* 2>/dev/null || true
       - name: root
@@ -106,6 +91,12 @@ jobs:
         working-directory: ${{ runner.temp }}/bergamota
         run: |
           mkdir -p "$RUNNER_TEMP/out"
+          S=research/ios26/ios26-root-full.simg
+          R=research/ios26/ios26-root-full.img
+          if [ ! -e "$S" ] && [ -e "$R" ]; then
+            echo "no simg yet (verify may have stopped the run), converting the raw image"
+            python3 -I tools/renegade/img2simg.py "$R" "$S" --consume || true
+          fi
           F=research/ios26/ios26-root-full.simg
           [ -e "$F" ] || F=research/ios26/ios26-root-full.img
           if [ -e "$F" ]; then
@@ -114,7 +105,7 @@ jobs:
             ( cd "$RUNNER_TEMP/out" && sha256sum root.simg.part.* > SHA256SUMS )
             ls -l "$RUNNER_TEMP/out"
           else
-            echo "no root image produced"
+            echo "no image produced"
             echo "no image" > "$RUNNER_TEMP/out/NOTE.txt"
           fi
       - uses: actions/upload-artifact@v4
