@@ -14,6 +14,9 @@ on:
       size:
         description: 'image size (partition is 32 GiB)'
         default: '24g'
+      resume_artifact:
+        description: 'artifact id to resume from (empty = full build)'
+        default: ''
 
 jobs:
   probe:
@@ -27,7 +30,7 @@ jobs:
           uname -m
           sysctl -n hw.ncpu
           df -h /
-          for t in python3 newfs_hfs hdiutil fsck_hfs codesign brew git curl split; do printf '%-12s %s\n' "$t" "$(command -v $t || echo MISSING)"; done
+          for t in python3 newfs_hfs hdiutil fsck_hfs codesign brew git curl split unzip; do printf '%-12s %s\n' "$t" "$(command -v $t || echo MISSING)"; done
 
   build:
     if: ${{ inputs.mode == 'build' }}
@@ -57,9 +60,11 @@ jobs:
         run: |
           python3 -I patch_detach.py
           echo "--- verification ---"
-          grep -n "detach retried" tools/renegade/mkroot-full.py
+          grep -n "def force_unmount" tools/renegade/mkroot-full.py
+          grep -n "force_unmount(rootmnt)" tools/renegade/mkroot-full.py
+          grep -n "resume: rebuilding owners" tools/renegade/mkroot-full.py
           grep -n "retry-all-errors" tools/remotezip.py
-          grep -n "optional /bin/sh\|optional /" tools/renegade/mkroot-full.py || true
+          grep -n "optional /" tools/renegade/mkroot-full.py || true
       - name: fetch
         working-directory: ${{ runner.temp }}/bergamota
         env:
@@ -74,15 +79,44 @@ jobs:
           if [ "$ok" != 1 ]; then echo "::error::fetch failed after 8 attempts"; exit 1; fi
           df -h /
           du -sh research/ios26/ipsw/* 2>/dev/null || true
+      - name: resume
+        if: ${{ inputs.resume_artifact != '' }}
+        working-directory: ${{ runner.temp }}/bergamota
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          A="${{ inputs.resume_artifact }}"
+          echo "resuming from artifact $A"
+          mkdir -p "$RUNNER_TEMP/resume"
+          cd "$RUNNER_TEMP/resume"
+          curl -sSL --retry 12 --retry-all-errors --retry-delay 3 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$A/zip" -o art.zip
+          ls -l art.zip
+          unzip -q art.zip
+          rm -f art.zip
+          ls -l
+          sha256sum -c SHA256SUMS || echo "::warning::checksum mismatch on the resumed artifact"
+          cat root.simg.part.* > root.simg
+          rm -f root.simg.part.*
+          ls -l root.simg
+          python3 -I "$RUNNER_TEMP/bergamota/tools/renegade/simg2img.py" root.simg \
+            "$RUNNER_TEMP/bergamota/research/ios26/ios26-root-full.img" --consume
+          df -h /
+          ls -l "$RUNNER_TEMP/bergamota/research/ios26"
       - name: root
         working-directory: ${{ runner.temp }}/bergamota
         env:
           RENEGADE_TARGET: ios26
           RENEGADE_NO_JB: '1'
         run: |
+          EXTRA=""
+          if [ -n "${{ inputs.resume_artifact }}" ]; then EXTRA="--skip-sources appos,sysos,os"; fi
           tools/renegade/renegade root \
             --size "${{ inputs.size }}" \
-            --stages "${{ inputs.stages }}"
+            --stages "${{ inputs.stages }}" \
+            $EXTRA
           df -h /
           ls -l research/ios26
       - name: split
