@@ -7,13 +7,13 @@ on:
         description: 'probe or build'
         type: choice
         options: [probe, build]
-        default: probe
+        default: build
       stages:
         description: 'mkroot stages'
         default: 'copy,macho,cache,tweaks,seal,verify,simg'
       size:
-        description: 'image size (partition is 16 GiB)'
-        default: '16g'
+        description: 'image size (partition is 32 GiB)'
+        default: '24g'
 
 jobs:
   probe:
@@ -30,6 +30,7 @@ jobs:
           for t in python3 newfs_hfs hdiutil fsck_hfs codesign brew git curl split; do printf '%-12s %s\n' "$t" "$(command -v $t || echo MISSING)"; done
       - name: free-disk
         run: |
+          sudo mdutil -a -i off || true
           sudo rm -rf /Applications/Xcode*.app
           sudo rm -rf ~/Library/Developer/CoreSimulator
           df -h /
@@ -58,9 +59,11 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 355
     steps:
+      - uses: actions/checkout@v4
       - name: free-disk
         run: |
           df -h /
+          sudo mdutil -a -i off || true
           sudo rm -rf /Applications/Xcode*.app
           sudo rm -rf ~/Library/Developer/CoreSimulator
           df -h /
@@ -72,6 +75,12 @@ jobs:
       - name: checkout
         run: |
           git clone --depth 1 -b ios26 https://github.com/ry-diffusion/Bergamota.git "$RUNNER_TEMP/bergamota"
+          cp "$GITHUB_WORKSPACE/.ci/patch_detach.py" "$RUNNER_TEMP/bergamota/"
+      - name: patch-detach
+        working-directory: ${{ runner.temp }}/bergamota
+        run: |
+          python3 -I patch_detach.py
+          grep -n "detach retried\|for _i in range(4)" tools/renegade/mkroot-full.py
       - name: fetch
         working-directory: ${{ runner.temp }}/bergamota
         env:
@@ -88,23 +97,31 @@ jobs:
         run: |
           tools/renegade/renegade root \
             --size "${{ inputs.size }}" \
-            --delete-sources \
             --stages "${{ inputs.stages }}"
           df -h /
           ls -l research/ios26
       - name: split
+        if: always()
+        continue-on-error: true
         working-directory: ${{ runner.temp }}/bergamota
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           F=research/ios26/ios26-root-full.simg
           [ -e "$F" ] || F=research/ios26/ios26-root-full.img
-          ls -l "$F"
-          split -b 1800m "$F" "$RUNNER_TEMP/out/root.simg.part."
-          ( cd "$RUNNER_TEMP/out" && sha256sum root.simg.part.* > SHA256SUMS )
-          ls -l "$RUNNER_TEMP/out"
+          if [ -e "$F" ]; then
+            ls -l "$F"
+            split -b 1800m "$F" "$RUNNER_TEMP/out/root.simg.part."
+            ( cd "$RUNNER_TEMP/out" && sha256sum root.simg.part.* > SHA256SUMS )
+            ls -l "$RUNNER_TEMP/out"
+          else
+            echo "no root image produced"
+            echo "no image" > "$RUNNER_TEMP/out/NOTE.txt"
+          fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ios26-root-simg
           path: ${{ runner.temp }}/out/*
           compression-level: 0
           retention-days: 7
+          if-no-files-found: warn
