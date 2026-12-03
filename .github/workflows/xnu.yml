@@ -49,6 +49,10 @@ jobs:
           cp /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch \
              dxb/patches/26.0/zz-0002-raphael-sweet.patch
           base64 -D -i 0003.patch.gz.b64 | gunzip > dxb/patches/26.0/zz-0003-raphael-stubs.patch
+          # raphael a640 (Adreno 640) GPU bring-up, ported from the iOS 18 patch set.
+          curl -fsSL "https://raw.githubusercontent.com/WuLiao-office/k20pro-ios18/8d877d3735696e0150ca8c8349f106899cf2ade5/xnu/patches-11215/0261-raphael-gpu-a640.patch" \
+               -o dxb/patches/26.0/zz-0004-raphael-a640.patch
+          echo "9ef2268e1578ffac53bc81607a20119b5524084320f2f0b45ca60cefe6a185ff  dxb/patches/26.0/zz-0004-raphael-a640.patch" | shasum -a 256 -c -
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
       - name: Inject plain-arm64 Tightbeam stubs
