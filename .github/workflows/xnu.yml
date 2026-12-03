@@ -10,6 +10,9 @@ on:
       - "ios26-port.tar.gz.b64"
       - "0003.patch.gz.b64"
 
+permissions:
+  contents: write
+
 concurrency:
   group: xnu-ios26-raphael-${{ github.ref }}
   cancel-in-progress: true
@@ -130,7 +133,7 @@ jobs:
           echo "build_exit=$rc"
           if [ "$rc" -ne 0 ]; then
             echo "=== first compiler errors ==="
-            grep -nE 'error:|fatal error:|\\.c:[0-9]+:[0-9]+: error' build.log | head -30 || true
+            grep -nE 'error:|fatal error:|: error' build.log | head -30 || true
             echo "=== last 40 lines ==="
             tail -40 build.log || true
             first=$(grep -m1 -E 'error:|fatal error:' build.log || true)
@@ -141,6 +144,34 @@ jobs:
             fi
             exit "$rc"
           fi
+
+      - name: Publish failure diagnostics
+        if: failure()
+        run: |
+          set -uo pipefail
+          cd "$GITHUB_WORKSPACE" || exit 0
+          if [ ! -f dxb/build.log ]; then
+            echo "no dxb/build.log found"
+            exit 0
+          fi
+          {
+            echo "### Build log errors"
+            echo '```'
+            grep -nE 'error:|fatal error|Error [0-9]+|No rule to make|undefined symbol|Undefined symbols' dxb/build.log | head -60 || true
+            echo '```'
+            echo "### Tail 60"
+            echo '```'
+            tail -60 dxb/build.log || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          gzip -9 -c dxb/build.log | base64 > build-log.b64
+          ls -lh build-log.b64
+          git config user.email "ci@raphael.local"
+          git config user.name "raphael-ci"
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add build-log.b64
+          git commit -m "ci: dump failed build log" || true
+          git push origin HEAD:main || true
 
       - name: Upload build log
         if: always()
