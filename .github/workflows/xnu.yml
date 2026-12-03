@@ -51,31 +51,9 @@ jobs:
           base64 -D -i 0003.patch.gz.b64 | gunzip > dxb/patches/26.0/zz-0003-raphael-stubs.patch
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
-      - name: Enable Wi-Fi stand-in on raphael
-        run: |
-          set -euo pipefail
-          ls -la dxb/patches/26.0
-          python3 - <<'PY'
-          import glob
-          hit = 0
-          old = 's8.stage != 0 || !sweet_board_beryllium()'
-          new = 's8.stage != 0 || !(sweet_board_beryllium() || sweet_board_raphael())'
-          for p in sorted(glob.glob('dxb/patches/26.0/*.patch')):
-              s = open(p, encoding='utf-8', errors='replace').read()
-              if 'bsd/dev/sweet_80211.c' not in s:
-                  continue
-              if old not in s:
-                  raise SystemExit('anchor not found in ' + p)
-              open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
-              print('patched', p)
-              hit += 1
-          if hit == 0:
-              raise SystemExit('no patch carries bsd/dev/sweet_80211.c')
-          PY
-
       - name: Inject plain-arm64 Tightbeam stubs
         run: |
-          python3 -c "import base64;exec(base64.b64decode('ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCnA9UGF0aCgnZHhiL2J1aWxkLnNoJykKcz1wLnJlYWRfdGV4dCgpCm9sZD0nICAgIHBhdGNoZXNcbiAgICB2ZW52XG4nCm5ldz0nJycgICAgcGF0Y2hlcwogICAgY2F0ID4+ICIke1dPUktfRElSfS94bnUvb3NmbWsva2Vybi9leGNsYXZlcy5jIiA8PCdFT0YnCgovKiByYXBoYWVsIGVhcmx5LWxvZyBsaW5rIHN0dWJzOiBLREsgVGlnaHRiZWFtIGhhcyBubyBwbGFpbiBhcm02NCBzbGljZSAqLwppbnQKbWxfZGV2aWNlX2lzX3Byb2RfZnVzZWQodm9pZCkKewoJcmV0dXJuIDE7Cn0KCnZvaWQKdGJfdHJhbnNwb3J0X3N0YXJ0dXAodm9pZCkKewp9CkVPRgogICAgdmVudgonJycKYXNzZXJ0IG9sZCBpbiBzLCAncGF0Y2hlcy92ZW52IGFuY2hvciBub3QgZm91bmQnCnM9cy5yZXBsYWNlKG9sZCxuZXcsMSkKcC53cml0ZV90ZXh0KHMpCnByaW50KCdpbmplY3RlZCcpCg=='))"
+          python3 -c "import base64;exec(base64.b64decode('ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCnA9UGF0aCgnZHhiL2J1aWxkLnNoJykKcz1wLnJlYWRfdGV4dCgpCm9sZD0nICAgIHBhdGNoZXNcbiAgICB2ZW52XG4nCm5ldz0nJycgICAgcGF0Y2hlcwogICAgY2F0ID4+ICIke1dPUktfRElSfS94bnUvb3NmbWsva2Vybi9leGNsYXZlcy5jIiA8PCdFT0YnCgovKiByYXBoYWVsIGVhcmx5LWxvZyBsaW5rIHN0dWJzOiBLREsgVGlnaHRiZWFtIGhhcyBubyBwbGFpbiBhcm02NCBzbGljZSAqLwppbnQKbWxfZGV2aWNlX2lzX3Byb2RfZnVzZWQodm9pZCkKewoJcmV0dXJuIDE7Cn0KCnZvaWRbdGJfdHJhbnNwb3J0X3N0YXJ0dXAodm9pZCkKewp9CkVPRgogICAgdmVudgonJycKYXNzZXJ0IG9sZCBpbiBzLCAncGF0Y2hlcy92ZW52IGFuY2hvciBub3QgZm91bmQnCnM9cy5yZXBsYWNlKG9sZCxuZXcsMSkKcC53cml0ZV90ZXh0KHMpCnByaW50KCdpbmplY3RlZCcpCg=='))"
 
       - name: Host dependencies
         run: |
