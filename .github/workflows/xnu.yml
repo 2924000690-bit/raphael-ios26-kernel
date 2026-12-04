@@ -68,6 +68,9 @@ jobs:
           old = '    patches\n    venv\n'
           stub = '\n'.join([
               '    patches',
+              # Private.arm64.exports declares IOUnifiedAddressTranslator, but the SWEET
+              # (plain arm64) image never links it, so kextsymboltool rejects the symbolset.
+              "    sed -i '' '/IOUnifiedAddressTranslator/d' xnu/config/Private.arm64.exports || true",
               '    cat >> "${WORK_DIR}/xnu/osfmk/kern/exclaves.c" <<\'EOF\'',
               '',
               '/* raphael early-log link stubs: KDK Tightbeam has no plain arm64 slice */',
