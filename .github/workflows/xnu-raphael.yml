@@ -1,3 +1,4 @@
+
 name: xnu-ios26-raphael
 
 on:
@@ -14,6 +15,7 @@ on:
     paths:
       - ".github/workflows/xnu-raphael.yml"
       - "fixes/**"
+      - ".ci/**"
 
 concurrency:
   group: xnu-ios26-raphael-${{ github.ref }}
@@ -80,6 +82,9 @@ jobs:
             for f in fixes/*.patch; do cp "$f" "$PDIR/zz-fix-$(basename "$f")"; done
           fi
 
+          # 4) runner-environment workarounds, see .ci/*.py for the reasoning
+          python3 .ci/patch_bearssl.py "$PDIR"
+
           # libfirehose_kernel is arm64e-only; our kernel is plain arm64
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
@@ -116,7 +121,7 @@ jobs:
           set +e
           bash build.sh > build.log 2>&1
           rc=$?
-          grep -aE "error:|our patch does not apply|Applying patch|Skipping patch" build.log | grep -v warning | head -200
+          grep -aE "error:|our patch does not apply|Applying patch|Skipping patch|bearssl:" build.log | grep -v warning | head -200
           tail -30 build.log
           exit $rc
 
