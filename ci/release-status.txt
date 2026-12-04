@@ -1,0 +1,16 @@
+run=47332756887 tag=kernel-47332756887
+--- files ---
+159646000 out/kernel.development.sweet.link/kernel.development.sweet.a
+85236190 out/build.log.gz
+22225240 out/kernel.development.sweet
+206177 out/kernel.development.sweet.link/kernel.development.sweet.exp
+5318 out/link-errors.txt
+4915 out/kernel.development.sweet.link/kernel.development.sweet.alias.exp
+2641 out/kernel.development.sweet.link/kernel.development.sweet.linkarguments
+209 out/kernel.development.sweet.link/kernel.development.sweet.linkarchives
+91 out/SHA256SUMS
+0 out/errors.txt
+--- release ---
+no matches found for `out/kernel.development.sweet.link:`
+gh release create failed rc=1
+release not found
