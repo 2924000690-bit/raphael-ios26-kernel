@@ -1,0 +1,74 @@
+diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.cpp
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@ -590,3 +590,17 @@
+ 	put32(out, 0x74, 1);
++	{
++		static uint32_t dumps;
++		int dump = 0;
++		(void)PE_parse_boot_argn("sweetsurf_dump", &dump, sizeof(dump));
++		if (dump != 0 && dumps < 8) {
++			dumps++;
++			IOLog("SWEET SURF: dump id %u fmt 0x%x base %#llx state %#llx alloc %u %ux%u bpr %u off %u planes %u\n",
++			    (unsigned)s->id, (unsigned)s->pixelFormat,
++			    (unsigned long long)(ref->data->getAddress() + s->wrapDelta),
++			    (unsigned long long)ref->state->getAddress(),
++			    (unsigned)s->allocSize, (unsigned)s->width, (unsigned)s->height,
++			    (unsigned)s->bytesPerRow, (unsigned)s->offset, (unsigned)s->planeCount);
++		}
++	}
+ 	for (uint32_t i = 0; i < s->planeCount && i < 20; i++) {
+ 		uint8_t *p = out + 0x88 + i * 0x98;
+@@ -675,3 +689,16 @@
+ 	s->parentID = args->scalarInputCount > 0 ? (uint32_t)args->scalarInput[0] : 0;
+ 	ret = sweet_surface_layout(s, props);
++	int noplanes = 0;
++	(void)PE_parse_boot_argn("sweetsurf_noplanes", &noplanes, sizeof(noplanes));
++	if (noplanes != 0 && s->planeCount > 0) {
++		IOLog("SWEET SURF: id %u planeCount %u dropped by sweetsurf_noplanes\n",
++		    (unsigned)s->id, (unsigned)s->planeCount);
++		s->planeCount = 0;
++	}
++	int refuse_bga = 0;
++	(void)PE_parse_boot_argn("sweetsurf_refuse_bga", &refuse_bga, sizeof(refuse_bga));
++	if (refuse_bga != 0 && s->pixelFormat == 0x26424741) {
++		IOLog("SWEET SURF: id %u fmt 0x26424741 refused by sweetsurf_refuse_bga\n", (unsigned)s->id);
++		ret = kIOReturnUnsupported;
++	}
+ 	/*
+@@ -697,8 +724,15 @@
+ 	if (ret != kIOReturnSuccess || sweet_surface_creates_logged < 64) {
+ 		char name[32];
+ 		proc_selfname(name, sizeof(name));
+ 		sweet_surface_creates_logged++;
+-		IOLog("SWEET SURF: %s create id %u %ux%u fmt 0x%x bpe %u bpr %u planes %u size %u keys %u -> 0x%x\n",
+-		    name, s->id, s->width, s->height, s->pixelFormat, s->bytesPerElement,
+-		    s->bytesPerRow, s->planeCount, s->allocSize, props->getCount(), ret);
++		IOLog("SWEET SURF: %s create id %u %ux%u fmt 0x%x bpe %u bpr %u planes %u size %u keys %u sin %u s0 %llu s1 %llu parent %u out %u desc %d -> 0x%x\n",
++		    name, (unsigned)s->id, (unsigned)s->width, (unsigned)s->height,
++		    (unsigned)s->pixelFormat, (unsigned)s->bytesPerElement, (unsigned)s->bytesPerRow,
++		    (unsigned)s->planeCount, (unsigned)s->allocSize, (unsigned)props->getCount(),
++		    (unsigned)args->scalarInputCount,
++		    args->scalarInputCount > 0 ? (unsigned long long)args->scalarInput[0] : 0ULL,
++		    args->scalarInputCount > 1 ? (unsigned long long)args->scalarInput[1] : 0ULL,
++		    (unsigned)s->parentID, (unsigned)args->structureOutputSize,
++		    args->structureOutputDescriptor != NULL ?
++		    (int)args->structureOutputDescriptor->getLength() : -1, ret);
+ 	}
+@@ -900,2 +934,16 @@
++		{
++			static uint32_t traced;
++			int dump2 = 0;
++			char nm2[32];
++			(void)PE_parse_boot_argn("sweetsurf_dump", &dump2, sizeof(dump2));
++			proc_selfname(nm2, sizeof(nm2));
++			if (dump2 != 0 && traced < 64 && nm2[0] == 'b') {
++				traced++;
++				IOLog("SWEET SURF: %s unhandled sel %u in %u out %u s0 %llu\n",
++				    nm2, (unsigned)selector, (unsigned)args->structureInputSize,
++				    (unsigned)args->structureOutputSize,
++				    args->scalarInputCount > 0 ? (unsigned long long)args->scalarInput[0] : 0ULL);
++			}
++		}
+ 		/* Values, notifications, ownership, timestamps...: accept and ignore. */
+ 		for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
