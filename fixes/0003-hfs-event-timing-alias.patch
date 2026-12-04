@@ -1,0 +1,31 @@
+diff --git a/bsd/sweet_hfs/core/hfs_lookup.c b/bsd/sweet_hfs/core/hfs_lookup.c
+--- a/bsd/sweet_hfs/core/hfs_lookup.c
++++ b/bsd/sweet_hfs/core/hfs_lookup.c
+@@ -456,6 +456,27 @@
+ 	int cnode_locked;
+ 	int fastdev_candidate = 0;
+ 	int auto_candidate = 0;
++	/*
++	 * SWEET: the root image is built from the iOS 26 (N104) IPSW, so it only carries
++	 * EventTimingProfiles/N104.*.plist. The ADT reports target-type D22 (iPhone X) and
++	 * UIKit then alerts "Misconfigured Device: Default Event Timing Profile is missing
++	 * (/System/Library/EventTimingProfiles/D22.Default.plist)". The root volume is HFS+
++	 * and we cannot write it, so alias the missing name onto the N104 profile that is
++	 * in the image. LOOKUP only: a create/delete of that name must never reach the
++	 * N104 file.
++	 */
++	struct componentname cn_alias;
++	if (cnp->cn_nameiop == LOOKUP &&
++	    cnp->cn_namelen == sizeof("D22.Default.plist") - 1 &&
++	    bcmp(cnp->cn_nameptr, "D22.Default.plist", sizeof("D22.Default.plist") - 1) == 0) {
++		static const char sweet_etp_alias[] = "N104.Default.plist";
++
++		cn_alias = *cnp;
++		cn_alias.cn_nameptr = __DECONST(char *, sweet_etp_alias);
++		cn_alias.cn_namelen = sizeof(sweet_etp_alias) - 1;
++		ap->a_cnp = cnp = &cn_alias;
++		flags = cnp->cn_flags;
++	}
+ 
+ 	*vpp = NULL;
+ 	dcp = VTOC(dvp);
