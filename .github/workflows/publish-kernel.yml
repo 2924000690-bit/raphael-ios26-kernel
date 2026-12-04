@@ -40,14 +40,17 @@ jobs:
           set -euo pipefail
           mkdir -p ci
           TAG="kernel-$RUN_ID"
+          # 只要顶层真正的内核文件，别把 *.link 目录/调试文件带进去
+          FILES=$(find out -maxdepth 1 -type f -name 'kernel.*' | sort)
           {
             echo "run=$RUN_ID tag=$TAG"
             echo '--- files ---'
             find out -maxdepth 2 -type f -printf '%s %p\n' | sort -rn
+            echo "--- selected ---"
+            echo "$FILES"
             echo '--- release ---'
           } > ci/release-status.txt
 
-          FILES=$(ls out/kernel.* 2>/dev/null || true)
           if [ -z "$FILES" ]; then
             echo 'NO KERNEL FILE IN ARTIFACT' >> ci/release-status.txt
           else
@@ -58,6 +61,7 @@ jobs:
                 || echo "gh release create failed rc=$?" >> ci/release-status.txt
             fi
             gh release view "$TAG" >> ci/release-status.txt 2>&1 || true
+            shasum -a 256 $FILES >> ci/release-status.txt
           fi
 
           git config user.name "ci-bot"
