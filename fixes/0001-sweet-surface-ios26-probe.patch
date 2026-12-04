@@ -1,0 +1,37 @@
+diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.cpp
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@ -748,3 +748,5 @@
++extern "C" int PE_parse_boot_argn(const char *arg_string, void *arg_ptr, int max_len);
++
+ static uint32_t
+ sweet_dict_u32(OSDictionary *dict, const char *key, uint32_t def)
+ {
+@@ -1184,8 +1186,13 @@
+ 	if (ret != kIOReturnSuccess || sweet_surface_creates_logged < 64) {
+ 		char name[32];
+ 		proc_selfname(name, sizeof(name));
+ 		sweet_surface_creates_logged++;
+-		IOLog("SWEET SURF: %s create id %u %ux%u fmt 0x%x bpe %u bpr %u planes %u size %u keys %u -> 0x%x\n",
+-		    name, s->id, s->width, s->height, s->pixelFormat, s->bytesPerElement,
+-		    s->bytesPerRow, s->planeCount, s->allocSize, props->getCount(), ret);
++		IOLog("SWEET SURF: %s create id %u %ux%u fmt 0x%x bpe %u bpr %u planes %u size %u keys %u parent %u out %u desc %d -> 0x%x\n",
++		    name, (unsigned)s->id, (unsigned)s->width, (unsigned)s->height,
++		    (unsigned)s->pixelFormat, (unsigned)s->bytesPerElement, (unsigned)s->bytesPerRow,
++		    (unsigned)s->planeCount, (unsigned)s->allocSize, (unsigned)props->getCount(),
++		    (unsigned)s->parentID, (unsigned)args->structureOutputSize,
++		    args->structureOutputDescriptor != NULL ?
++		    (int)args->structureOutputDescriptor->getLength() : -1, ret);
+ 	}
+@@ -1203,4 +1210,11 @@
+ 	s->parentID = args->scalarInputCount > 0 ? (uint32_t)args->scalarInput[0] : 0;
+ 	ret = sweet_surface_layout(s, props);
+ 	if (ret == kIOReturnSuccess) {
++		int noplanes = 0;
++		(void)PE_parse_boot_argn("sweetsurf_noplanes", &noplanes, sizeof(noplanes));
++		if (noplanes != 0 && s->planeCount > 0) {
++			IOLog("SWEET SURF: id %u planeCount %u dropped by sweetsurf_noplanes\n",
++			    (unsigned)s->id, (unsigned)s->planeCount);
++			s->planeCount = 0;
++		}
+ 		IOBufferMemoryDescriptor *mem = NULL;
