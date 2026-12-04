@@ -147,9 +147,10 @@ jobs:
 
       - name: Publish failure diagnostics
         if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          cd "$GITHUB_WORKSPACE" || exit 0
           if [ ! -f dxb/build.log ]; then
             echo "no dxb/build.log found"
             exit 0
@@ -157,21 +158,20 @@ jobs:
           {
             echo "### Build log errors"
             echo '```'
-            grep -nE 'error:|fatal error|Error [0-9]+|No rule to make|undefined symbol|Undefined symbols' dxb/build.log | head -60 || true
+            grep -nE 'error:|fatal error|No rule to make|undefined symbol|Undefined symbols|Error [0-9]+' dxb/build.log | head -80 || true
             echo '```'
-            echo "### Tail 60"
+            echo "### Tail 80"
             echo '```'
-            tail -60 dxb/build.log || true
+            tail -80 dxb/build.log || true
             echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          gzip -9 -c dxb/build.log | base64 > build-log.b64
-          ls -lh build-log.b64
-          git config user.email "ci@raphael.local"
-          git config user.name "raphael-ci"
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git add build-log.b64
-          git commit -m "ci: dump failed build log" || true
-          git push origin HEAD:main || true
+          } | tee -a "$GITHUB_STEP_SUMMARY" || true
+          gzip -9 -c dxb/build.log > build-failure.log.gz || exit 0
+          ls -lh build-failure.log.gz || true
+          if ! gh release view ci-logs -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create ci-logs -R "$GITHUB_REPOSITORY" -t "CI failure logs" -n "Automated build logs for failed runs." || true
+          fi
+          gh release upload ci-logs build-failure.log.gz -R "$GITHUB_REPOSITORY" --clobber || echo "upload failed"
+          exit 0
 
       - name: Upload build log
         if: always()
