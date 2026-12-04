@@ -1,4 +1,3 @@
-
 name: xnu-ios26-raphael
 
 on:
@@ -20,6 +19,9 @@ on:
 concurrency:
   group: xnu-ios26-raphael-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write
 
 env:
   DXB_REPO: https://github.com/blacktop/darwin-xnu-build
@@ -148,3 +150,51 @@ jobs:
           name: xnu-kernel
           path: out/
           if-no-files-found: warn
+
+      # 失败也能看：把错误摘要提交回仓库，外部可匿名读
+      - name: Record failure
+        if: failure()
+        run: |
+          set -euo pipefail
+          mkdir -p ci
+          {
+            echo "# build failure ${{ github.run_id }}"
+            echo
+            echo "sha: ${{ github.sha }}"
+            echo
+            echo '## compile errors'
+            echo '```'
+            head -120 out/errors.txt 2>/dev/null || echo '(none)'
+            echo '```'
+            echo '## link errors'
+            echo '```'
+            head -60 out/link-errors.txt 2>/dev/null || echo '(none)'
+            echo '```'
+            echo '## patch problems'
+            echo '```'
+            grep -aE "does not apply|malformed|our patch" dxb/build.log 2>/dev/null | head -30 || echo '(none)'
+            echo '```'
+            echo '## build.log tail'
+            echo '```'
+            tail -50 dxb/build.log 2>/dev/null || echo '(none)'
+            echo '```'
+          } > ci/last-failure.md
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add ci/last-failure.md
+          git commit -m "ci: record failure of run ${{ github.run_id }}" || true
+          git push origin HEAD:main || true
+
+      # 成功就把内核发成 release，公开仓库的 release 资源无需登录即可下载
+      - name: Publish kernel
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ls -la out
+          TAG="ci-$(echo ${{ github.sha }} | cut -c1-7)-${{ github.run_number }}"
+          gh release create "$TAG" out/kernel.* \
+            --title "$TAG" \
+            --notes "kernel from run ${{ github.run_id }} (${{ github.sha }})" || true
+          echo "release tag: $TAG"
