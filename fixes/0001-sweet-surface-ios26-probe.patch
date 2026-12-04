@@ -7,7 +7,7 @@ diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.c
  static uint32_t
  sweet_dict_u32(OSDictionary *dict, const char *key, uint32_t def)
  {
-@@ -673,3 +675,10 @@
+@@ -673,3 +675,16 @@
  	s->parentID = args->scalarInputCount > 0 ? (uint32_t)args->scalarInput[0] : 0;
  	ret = sweet_surface_layout(s, props);
 +	int noplanes = 0;
@@ -17,8 +17,14 @@ diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.c
 +		    (unsigned)s->id, (unsigned)s->planeCount);
 +		s->planeCount = 0;
 +	}
++	int refuse_bga = 0;
++	(void)PE_parse_boot_argn("sweetsurf_refuse_bga", &refuse_bga, sizeof(refuse_bga));
++	if (refuse_bga != 0 && s->pixelFormat == 0x26424741) {
++		IOLog("SWEET SURF: id %u fmt 0x26424741 refused by sweetsurf_refuse_bga\n", (unsigned)s->id);
++		ret = kIOReturnUnsupported;
++	}
  	/*
-@@ -694,8 +703,12 @@
+@@ -694,8 +709,15 @@
  	if (ret != kIOReturnSuccess || sweet_surface_creates_logged < 64) {
  		char name[32];
  		proc_selfname(name, sizeof(name));
@@ -26,10 +32,13 @@ diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.c
 -		IOLog("SWEET SURF: %s create id %u %ux%u fmt 0x%x bpe %u bpr %u planes %u size %u keys %u -> 0x%x\n",
 -		    name, s->id, s->width, s->height, s->pixelFormat, s->bytesPerElement,
 -		    s->bytesPerRow, s->planeCount, s->allocSize, props->getCount(), ret);
-+		IOLog("SWEET SURF: %s create id %u %ux%u fmt 0x%x bpe %u bpr %u planes %u size %u keys %u parent %u out %u desc %d -> 0x%x\n",
++		IOLog("SWEET SURF: %s create id %u %ux%u fmt 0x%x bpe %u bpr %u planes %u size %u keys %u sin %u s0 %llu s1 %llu parent %u out %u desc %d -> 0x%x\n",
 +		    name, (unsigned)s->id, (unsigned)s->width, (unsigned)s->height,
 +		    (unsigned)s->pixelFormat, (unsigned)s->bytesPerElement, (unsigned)s->bytesPerRow,
 +		    (unsigned)s->planeCount, (unsigned)s->allocSize, (unsigned)props->getCount(),
++		    (unsigned)args->scalarInputCount,
++		    args->scalarInputCount > 0 ? (unsigned long long)args->scalarInput[0] : 0ULL,
++		    args->scalarInputCount > 1 ? (unsigned long long)args->scalarInput[1] : 0ULL,
 +		    (unsigned)s->parentID, (unsigned)args->structureOutputSize,
 +		    args->structureOutputDescriptor != NULL ?
 +		    (int)args->structureOutputDescriptor->getLength() : -1, ret);
