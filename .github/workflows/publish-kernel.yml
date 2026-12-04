@@ -33,39 +33,32 @@ jobs:
           gh run download "$RUN_ID" -n xnu-kernel -D out
           find out -maxdepth 2 -type f -printf '%s %p\n' | sort -rn | head -20
 
-      - name: Publish release
+      - name: Stage kernel for raw download
+        run: |
+          set -euo pipefail
+          mkdir -p kernel
+          gzip -9 -c out/kernel.development.sweet > kernel/kernel.development.sweet.gz
+          sha256sum out/kernel.development.sweet | awk '{print $1}' > kernel/SHA256
+          printf 'run=%s\nsha256=%s\nsize=%s\n' "$RUN_ID" "$(cat kernel/SHA256)" "$(stat -c%s out/kernel.development.sweet)" > kernel/INFO.txt
+          ls -la kernel
+          cat kernel/INFO.txt
+
+      - name: Commit kernel
+        run: |
+          set -euo pipefail
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add kernel
+          git commit -m "ci: kernel build $RUN_ID" || echo 'nothing to commit'
+          git push origin HEAD:main || echo 'push failed'
+
+      - name: Publish release (best effort)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          mkdir -p ci
           TAG="kernel-$RUN_ID"
-          # 只要顶层真正的内核文件，别把 *.link 目录/调试文件带进去
           FILES=$(find out -maxdepth 1 -type f -name 'kernel.*' | sort)
-          {
-            echo "run=$RUN_ID tag=$TAG"
-            echo '--- files ---'
-            find out -maxdepth 2 -type f -printf '%s %p\n' | sort -rn
-            echo "--- selected ---"
-            echo "$FILES"
-            echo '--- release ---'
-          } > ci/release-status.txt
-
-          if [ -z "$FILES" ]; then
-            echo 'NO KERNEL FILE IN ARTIFACT' >> ci/release-status.txt
-          else
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              echo 'release already exists' >> ci/release-status.txt
-            else
-              gh release create "$TAG" $FILES --title "$TAG" --notes "kernel from run $RUN_ID" >> ci/release-status.txt 2>&1 \
-                || echo "gh release create failed rc=$?" >> ci/release-status.txt
-            fi
-            gh release view "$TAG" >> ci/release-status.txt 2>&1 || true
-            shasum -a 256 $FILES >> ci/release-status.txt
+          if [ -n "$FILES" ] && ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" $FILES --title "$TAG" --notes "kernel from run $RUN_ID" || true
           fi
-
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git add ci/release-status.txt
-          git commit -m "ci: publish status for run $RUN_ID" || true
-          git push origin HEAD:main || true
