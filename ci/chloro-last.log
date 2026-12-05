@@ -1,8 +1,30 @@
-# chlorophyll build 47507147783 (failure)
+# chlorophyll build 47507346182 (failure)
 
 ## host.log
 ```
-fatal: gitfile does not point to a valid repository: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/mesa/.git
+patching file 'src/freedreno/drm/freedreno_bo.c'
+patching file 'src/freedreno/ir3/ir3_disk_cache.c'
+patching file 'src/freedreno/meson.build'
+patching file 'src/gallium/drivers/freedreno/freedreno_screen.c'
+patching file 'src/gallium/frontends/osmesa/osmesa.c'
+patching file 'src/gallium/targets/osmesa/meson.build'
+patching file 'src/gallium/targets/osmesa/osmesa_target.c'
+patching file 'src/gallium/targets/osmesa/sweet_hw.c'
+patching file 'src/compiler/meson.build'
+patching file 'src/gallium/drivers/freedreno/ir3/ir3_cmdline.c'
+patching file 'src/gallium/drivers/freedreno/meson.build'
+patching file 'src/freedreno/ir3/ir3_compiler_nir.c'
+patching file 'src/freedreno/ir3/ir3_nir_lower_io_offsets.c'
+patching file 'src/freedreno/ir3/ir3_nir.c'
+patching file 'src/freedreno/drm/freedreno_bo_cache.c'
+patching file 'src/freedreno/drm/freedreno_bo_cache.c'
+patching file 'src/freedreno/drm/freedreno_bo.c'
+patching file 'src/gallium/drivers/freedreno/a6xx/fd6_barrier.cc'
+patching file 'src/freedreno/ir3/ir3_context.c'
+patching file 'src/freedreno/ir3/ir3_disk_cache.c'
+patching file 'src/freedreno/drm/freedreno_bo_cache.c'
+No such line 309 in input file, ignoring
+patch: **** misordered hunks! output would be garbled
 ```
 ## ios.log
 ```
