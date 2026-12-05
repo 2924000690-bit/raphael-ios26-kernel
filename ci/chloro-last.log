@@ -1,4 +1,4 @@
-# chlorophyll build 47511066746 (failure)
+# chlorophyll build 47512148685 (success)
 
 ## host.log
 ```
@@ -24,29 +24,6 @@ HOST_MESON_SKIPPED
 ```
 ## ios.log
 ```
-      |                                                ^
-/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
-  754 | int      syscall(int, ...);
-      |          ^
-In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_screen.cc:16:
-In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_blitter.h:15:
-In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_context.h:21:
-In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h:12:
-../mesa/src/gallium/drivers/freedreno/freedreno_util.h:488:4: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
-  488 |    DBG("unsupported index size: %d", index_size);
-      |    ^
-../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
-  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
-      |                                                ^
-/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
-  754 | int      syscall(int, ...);
-      |          ^
-../mesa/src/gallium/drivers/freedreno/a6xx/fd6_screen.cc:53:7: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
-   53 |       DBG("not supported: format=%s, target=%d, sample_count=%d, usage=%x",
-      |       ^
-../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
-  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
-      |                                                ^
 /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
   754 | int      syscall(int, ...);
       |          ^
@@ -60,6 +37,38 @@ In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h
   754 | int      syscall(int, ...);
       |          ^
 4 warnings generated.
+[741/772] Compiling C++ object src/gallium/drivers/freedreno/libfreedreno.a.p/a6xx_fd6_program.cc.o
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_program.cc:23:
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_const.h:10:
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_emit.h:15:
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_context.h:15:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_context.h:21:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h:12:
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:323:7: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
+  323 |       DBG("ring[%p]: OUT_RINGP  %04x:  %08x", ring,
+      |       ^
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
+  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
+      |                                                ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
+  754 | int      syscall(int, ...);
+      |          ^
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_program.cc:23:
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_const.h:10:
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_emit.h:15:
+In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_context.h:15:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_context.h:21:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h:12:
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:488:4: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
+  488 |    DBG("unsupported index size: %d", index_size);
+      |    ^
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
+  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
+      |                                                ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
+  754 | int      syscall(int, ...);
+      |          ^
+2 warnings generated.
 [742/772] Compiling C object src/gallium/drivers/freedreno/libfreedreno.a.p/ir3_ir3_cache.c.o
 In file included from ../mesa/src/gallium/drivers/freedreno/ir3/ir3_cache.c:15:
 In file included from ../mesa/src/gallium/drivers/freedreno/ir3/ir3_gallium.h:16:
@@ -85,33 +94,7 @@ In file included from ../mesa/src/gallium/drivers/freedreno/ir3/ir3_gallium.h:16
       |          ^
 2 warnings generated.
 [743/772] Compiling C object src/gallium/drivers/freedreno/libfreedreno.a.p/ir3_ir3_descriptor.c.o
-[744/772] Compiling C object src/gallium/drivers/freedreno/libfreedreno.a.p/ir3_ir3_gallium.c.o
-In file included from ../mesa/src/gallium/drivers/freedreno/ir3/ir3_gallium.c:20:
-In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_context.h:21:
-In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h:12:
-../mesa/src/gallium/drivers/freedreno/freedreno_util.h:323:7: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
-  323 |       DBG("ring[%p]: OUT_RINGP  %04x:  %08x", ring,
-      |       ^
-../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
-  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
-      |                                                ^
-/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
-  754 | int      syscall(int, ...);
-      |          ^
-In file included from ../mesa/src/gallium/drivers/freedreno/ir3/ir3_gallium.c:20:
-In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_context.h:21:
-In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h:12:
-../mesa/src/gallium/drivers/freedreno/freedreno_util.h:488:4: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
-  488 |    DBG("unsupported index size: %d", index_size);
-      |    ^
-../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
-  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
-      |                                                ^
-/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
-  754 | int      syscall(int, ...);
-      |          ^
-2 warnings generated.
-[745/772] Compiling C++ object src/gallium/drivers/freedreno/libfreedreno.a.p/a6xx_fd6_texture.cc.o
+[744/772] Compiling C++ object src/gallium/drivers/freedreno/libfreedreno.a.p/a6xx_fd6_texture.cc.o
 In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_texture.cc:20:
 In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_emit.h:15:
 In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_context.h:15:
@@ -159,6 +142,32 @@ In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h
   754 | int      syscall(int, ...);
       |          ^
 4 warnings generated.
+[745/772] Compiling C object src/gallium/drivers/freedreno/libfreedreno.a.p/ir3_ir3_gallium.c.o
+In file included from ../mesa/src/gallium/drivers/freedreno/ir3/ir3_gallium.c:20:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_context.h:21:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h:12:
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:323:7: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
+  323 |       DBG("ring[%p]: OUT_RINGP  %04x:  %08x", ring,
+      |       ^
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
+  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
+      |                                                ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
+  754 | int      syscall(int, ...);
+      |          ^
+In file included from ../mesa/src/gallium/drivers/freedreno/ir3/ir3_gallium.c:20:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_context.h:21:
+In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h:12:
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:488:4: warning: 'syscall' is deprecated: first deprecated in iOS 10.0 - syscall(2) is unsupported; please switch to a supported interface. For SYS_kdebug_trace use kdebug_signpost(). [-Wdeprecated-declarations]
+  488 |    DBG("unsupported index size: %d", index_size);
+      |    ^
+../mesa/src/gallium/drivers/freedreno/freedreno_util.h:103:48: note: expanded from macro 'DBG'
+  103 |          mesa_logi("%5d: %s:%d: " fmt, ((pid_t)syscall(SYS_gettid)),           \
+      |                                                ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/include/unistd.h:754:6: note: 'syscall' has been explicitly marked deprecated here
+  754 | int      syscall(int, ...);
+      |          ^
+2 warnings generated.
 [746/772] Compiling C++ object src/gallium/drivers/freedreno/libfreedreno.a.p/a6xx_fd6_zsa.cc.o
 In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_zsa.cc:16:
 In file included from ../mesa/src/gallium/drivers/freedreno/a6xx/fd6_context.h:15:
@@ -187,47 +196,151 @@ In file included from ../mesa/src/gallium/drivers/freedreno/freedreno_autotune.h
   754 | int      syscall(int, ...);
       |          ^
 2 warnings generated.
-[747/772] Linking static target src/c11/impl/libmesa_util_c11.a
-[748/772] Linking static target src/util/blake3/libblake3.a
+[747/772] Linking static target src/util/blake3/libblake3.a
+[748/772] Linking static target src/c11/impl/libmesa_util_c11.a
 [749/772] Linking static target src/util/libmesa_util_sse41.a
 [750/772] Linking static target src/util/libxmlconfig.a
 [751/772] Linking static target src/compiler/libcompiler.a
-[752/772] Linking static target src/compiler/air/libair.a
-[753/772] Linking static target src/compiler/nir/libnir.a
+[752/772] Linking static target src/compiler/nir/libnir.a
+[753/772] Linking static target src/compiler/air/libair.a
 [754/772] Linking static target src/compiler/isaspec/libisaspec.a
 [755/772] Linking static target src/virtio/vdrm/liblibvdrm.a
 [756/772] Linking static target src/freedreno/common/libfreedreno_common.a
 [757/772] Linking static target src/freedreno/isa/libir3decode.a
 [758/772] Linking static target src/freedreno/isa/libir3encode.a
 [759/772] Linking static target src/freedreno/ir2/libfreedreno_ir2.a
-[760/772] Linking static target src/freedreno/fdl/libfreedreno_layout.a
-[761/772] Linking static target src/freedreno/ir3/libfreedreno_ir3.a
+[760/772] Linking static target src/freedreno/ir3/libfreedreno_ir3.a
+[761/772] Linking static target src/freedreno/fdl/libfreedreno_layout.a
 [762/772] Linking static target src/freedreno/drm/libfreedreno_drm.a
 [763/772] Linking static target src/freedreno/perfcntrs/libfreedreno_perfcntrs.a
 [764/772] Linking static target src/gallium/auxiliary/libgallium.a
 [765/772] Linking static target src/gallium/auxiliary/libgalliumvl_stub.a
 [766/772] Linking static target src/gallium/winsys/sw/null/libws_null.a
-[767/772] Linking static target src/util/libmesa_util.a
-[768/772] Linking static target src/gallium/drivers/softpipe/libsoftpipe.a
-[769/772] Linking static target src/gallium/winsys/freedreno/drm/libfreedrenowinsys.a
-[770/772] Linking static target src/gallium/drivers/freedreno/libfreedreno.a
+[767/772] Linking static target src/gallium/drivers/softpipe/libsoftpipe.a
+[768/772] Linking static target src/gallium/winsys/freedreno/drm/libfreedrenowinsys.a
+[769/772] Linking static target src/gallium/drivers/freedreno/libfreedreno.a
+[770/772] Linking static target src/util/libmesa_util.a
 [771/772] Compiling C object src/gallium/drivers/freedreno/libbgair.dylib.p/.._.._.._compiler_air_air_metal.c.o
 [772/772] Linking target src/gallium/drivers/freedreno/libbgair.dylib
-FAILED: [code=1] src/gallium/drivers/freedreno/libbgair.dylib 
-xcrun --sdk iphoneos clang++ -arch arm64e  -o src/gallium/drivers/freedreno/libbgair.dylib src/gallium/drivers/freedreno/libbgair.dylib.p/.._.._.._compiler_air_air_metal.c.o -Wl,-dead_strip_dylibs -Wl,-headerpad_max_install_names -shared -Wl,-install_name,@rpath/libbgair.dylib -miphoneos-version-min=18.0 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -Wl,-rpath,/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/drm-ios-link src/gallium/auxiliary/libgallium.a src/compiler/nir/libnir.a src/compiler/libcompiler.a src/util/libmesa_util.a src/util/libmesa_util_sse41.a src/util/blake3/libblake3.a src/c11/impl/libmesa_util_c11.a src/gallium/auxiliary/libgalliumvl_stub.a src/gallium/winsys/sw/null/libws_null.a src/gallium/winsys/freedreno/drm/libfreedrenowinsys.a src/compiler/air/libair.a src/gallium/drivers/softpipe/libsoftpipe.a src/gallium/drivers/freedreno/libfreedreno.a src/freedreno/common/libfreedreno_common.a src/freedreno/drm/libfreedreno_drm.a src/virtio/vdrm/liblibvdrm.a src/freedreno/ir2/libfreedreno_ir2.a src/freedreno/ir3/libfreedreno_ir3.a src/freedreno/isa/libir3encode.a src/freedreno/isa/libir3decode.a src/compiler/isaspec/libisaspec.a src/freedreno/fdl/libfreedreno_layout.a src/freedreno/perfcntrs/libfreedreno_perfcntrs.a src/util/libxmlconfig.a -lm -lz /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/drm-ios-link/libdrm.dylib -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz -lz
 ld: warning: ignoring duplicate libraries: '-lz'
-Undefined symbols for architecture arm64e:
-  "_fd_screen_memory_stats", referenced from:
-      _rwa_device_memory in .._.._.._compiler_air_air_metal.c.o
-  "_fd_screen_trim", referenced from:
-      _rwa_device_trim in .._.._.._compiler_air_air_metal.c.o
-ld: symbol(s) not found for architecture arm64e
-clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-ninja: build stopped: subcommand failed.
+-rwxr-xr-x  1 runner  staff  10149776 Dec  5 11:02 build-ios/src/gallium/drivers/freedreno/libbgair.dylib
 ```
 ## plugin.log
 ```
-(none)
+In file included from /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/chlorophyll_plugin.m:24:
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:933:18: warning: '_MTLDevice' may not respond to 'newBinaryArchiveWithDescriptor:error:'
+  933 |    return [super newBinaryArchiveWithDescriptor:d error:error];
+      |            ~~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1563:31: warning: 'CHL_BGMTLTexture' may not respond to 'getBytes:bytesPerRow:bytesPerImage:fromRegion:mipmapLevel:slice:'
+ 1563 |       [(BGMTLTexture *)w->src getBytes:tmp bytesPerRow:bpr bytesPerImage:bpi fromRegion:sr mipmapLevel:w->t_slevel slice:w->t_sslice];
+      |        ~~~~~~~~~~~~~~~~~~~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1564:31: warning: 'CHL_BGMTLTexture' may not respond to 'replaceRegion:mipmapLevel:slice:withBytes:bytesPerRow:bytesPerImage:'
+ 1564 |       [(BGMTLTexture *)w->dst replaceRegion:dr mipmapLevel:w->t_dlevel slice:w->t_dslice withBytes:tmp bytesPerRow:bpr bytesPerImage:bpi];
+      |        ~~~~~~~~~~~~~~~~~~~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1568:31: warning: 'CHL_BGMTLTexture' may not respond to 'replaceRegion:mipmapLevel:slice:withBytes:bytesPerRow:bytesPerImage:'
+ 1568 |       [(BGMTLTexture *)w->dst replaceRegion:dr mipmapLevel:w->t_dlevel slice:w->t_dslice
+      |        ~~~~~~~~~~~~~~~~~~~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1572:31: warning: 'CHL_BGMTLTexture' may not respond to 'getBytes:bytesPerRow:bytesPerImage:fromRegion:mipmapLevel:slice:'
+ 1572 |       [(BGMTLTexture *)w->src getBytes:(uint8_t *)[(BGMTLBuffer *)w->dst contents] + w->dst_off bytesPerRow:w->t_bpr bytesPerImage:w->t_bpi
+      |        ~~~~~~~~~~~~~~~~~~~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1737:44: warning: 'CHL_BGMTLTexture' may not respond to 'width'
+ 1737 |             unsigned wd = MIN((unsigned)[t width], 256u), ht = MIN((unsigned)[t height], 256u);   // the top-left corner of big targets
+      |                                          ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1737:44: warning: 'CHL_BGMTLTexture' may not respond to 'width'
+ 1737 |             unsigned wd = MIN((unsigned)[t width], 256u), ht = MIN((unsigned)[t height], 256u);   // the top-left corner of big targets
+      |                                          ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1737:81: warning: 'CHL_BGMTLTexture' may not respond to 'height'
+ 1737 |             unsigned wd = MIN((unsigned)[t width], 256u), ht = MIN((unsigned)[t height], 256u);   // the top-left corner of big targets
+      |                                                                               ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1737:81: warning: 'CHL_BGMTLTexture' may not respond to 'height'
+ 1737 |             unsigned wd = MIN((unsigned)[t width], 256u), ht = MIN((unsigned)[t height], 256u);   // the top-left corner of big targets
+      |                                                                               ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1738:33: warning: 'CHL_BGMTLTexture' may not respond to 'width'
+ 1738 |             if (pseq < 80 && [t width] >= 1000 && rwa_finish([dev rwa], why, sizeof(why)) == 0) {
+      |                               ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1741:22: warning: 'CHL_BGMTLTexture' may not respond to 'getBytes:bytesPerRow:fromRegion:mipmapLevel:'
+ 1741 |                   [t getBytes:buf bytesPerRow:wd * 4 fromRegion:MTLRegionMake2D(0, 0, wd, ht) mipmapLevel:0];
+      |                    ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1941:23: warning: 'CHL_BGMTLTexture' may not respond to 'iosurface'
+ 1941 |                if ([t iosurface]) {
+      |                     ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1943:45: warning: 'CHL_BGMTLTexture' may not respond to 'iosurface'
+ 1943 |                   [written addObject:(id)[t iosurface]];
+      |                                           ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1966:37: warning: 'CHL_BGMTLTexture' may not respond to 'width'
+ 1966 |          unsigned wd = (unsigned)[t width], ht = (unsigned)[t height];
+      |                                   ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1966:63: warning: 'CHL_BGMTLTexture' may not respond to 'height'
+ 1966 |          unsigned wd = (unsigned)[t width], ht = (unsigned)[t height];
+      |                                                             ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1967:29: warning: 'CHL_BGMTLTexture' may not respond to 'pixelFormat'
+ 1967 |          NSUInteger pf = [t pixelFormat];
+      |                           ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1976:19: warning: 'CHL_BGMTLTexture' may not respond to 'getBytes:bytesPerRow:fromRegion:mipmapLevel:'
+ 1976 |                [t getBytes:row bytesPerRow:wd * 4 fromRegion:MTLRegionMake2D(0, y * step, wd, 1) mipmapLevel:0];
+      |                 ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1997:37: warning: 'CHL_BGMTLTexture' may not respond to 'width'
+ 1997 |          unsigned wd = (unsigned)[t width], ht = (unsigned)[t height];
+      |                                   ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1997:63: warning: 'CHL_BGMTLTexture' may not respond to 'height'
+ 1997 |          unsigned wd = (unsigned)[t width], ht = (unsigned)[t height];
+      |                                                             ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:1998:17: warning: 'CHL_BGMTLTexture' may not respond to 'iosurface'
+ 1998 |          if ([t iosurface]) rwa_texture_flush_surface([t rwaTexture]);   // the GPU's pixels, not stale CPU cache lines
+      |               ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2006:16: warning: 'CHL_BGMTLTexture' may not respond to 'getBytes:bytesPerRow:fromRegion:mipmapLevel:'
+ 2006 |             [t getBytes:px bytesPerRow:sizeof(px) fromRegion:MTLRegionMake2D(pts[k][0], pts[k][1], 1, 1) mipmapLevel:0];
+      |              ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2015:50: warning: 'CHL_BGMTLTexture' may not respond to 'pixelFormat'
+ 2015 |          if (dump && wd * ht <= 256 * 256 && ([t pixelFormat] == MTLPixelFormatBGRA8Unorm || [t pixelFormat] == MTLPixelFormatBGRA8Unorm_sRGB) && seq < 400) {
+      |                                                ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2015:97: warning: 'CHL_BGMTLTexture' may not respond to 'pixelFormat'
+ 2015 |          if (dump && wd * ht <= 256 * 256 && ([t pixelFormat] == MTLPixelFormatBGRA8Unorm || [t pixelFormat] == MTLPixelFormatBGRA8Unorm_sRGB) && seq < 400) {
+      |                                                                                               ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2018:19: warning: 'CHL_BGMTLTexture' may not respond to 'getBytes:bytesPerRow:fromRegion:mipmapLevel:'
+ 2018 |                [t getBytes:buf bytesPerRow:wd * 4 fromRegion:MTLRegionMake2D(0, 0, wd, ht) mipmapLevel:0];
+      |                 ~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2040:40: warning: 'CHL_BGMTLTexture' may not respond to 'pixelFormat'
+ 2040 |       if (bg_trace() && last && ([last pixelFormat] == MTLPixelFormatBGRA8Unorm || [last pixelFormat] == MTLPixelFormatRGBA8Unorm ||
+      |                                   ~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2040:90: warning: 'CHL_BGMTLTexture' may not respond to 'pixelFormat'
+ 2040 |       if (bg_trace() && last && ([last pixelFormat] == MTLPixelFormatBGRA8Unorm || [last pixelFormat] == MTLPixelFormatRGBA8Unorm ||
+      |                                                                                     ~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2041:26: warning: 'CHL_BGMTLTexture' may not respond to 'pixelFormat'
+ 2041 |                    [last pixelFormat] == MTLPixelFormatBGRA8Unorm_sRGB)) {
+      |                     ~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2042:31: warning: 'CHL_BGMTLTexture' may not respond to 'width'
+ 2042 |          wd = (unsigned)[last width]; ht = (unsigned)[last height];
+      |                          ~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2042:60: warning: 'CHL_BGMTLTexture' may not respond to 'height'
+ 2042 |          wd = (unsigned)[last width]; ht = (unsigned)[last height];
+      |                                                       ~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2047:19: warning: 'CHL_BGMTLTexture' may not respond to 'getBytes:bytesPerRow:fromRegion:mipmapLevel:'
+ 2047 |             [last getBytes:px bytesPerRow:sizeof(px) fromRegion:MTLRegionMake2D(pts[k][0], pts[k][1], 1, 1) mipmapLevel:0];
+      |              ~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2090:93: warning: 'CHL_BGMTLTexture' may not respond to 'iosurface'
+ 2090 |    unsigned surf0 = (t && [t respondsToSelector:@selector(iosurface)] && [(BGMTLTexture *)t iosurface])
+      |                                                                           ~~~~~~~~~~~~~~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2091:84: warning: 'CHL_BGMTLTexture' may not respond to 'iosurface'
+ 2091 |                        ? (unsigned)IOSurfaceGetID((IOSurfaceRef)[(BGMTLTexture *)t iosurface]) : 0;
+      |                                                                  ~~~~~~~~~~~~~~~~~ ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2482:37: warning: 'MTLTextureViewDescriptor' is only available on iOS 26.0 or newer [-Wunguarded-availability-new]
+ 2482 | - (id)newTextureViewWithDescriptor:(MTLTextureViewDescriptor *)d
+      |                                     ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/Metal.framework/Headers/MTLTexture.h:269:12: note: 'MTLTextureViewDescriptor' has been marked as being introduced in iOS 26.0 here, but the deployment target is iOS 18.0.0
+  269 | @interface MTLTextureViewDescriptor : NSObject <NSCopying>
+      |            ^
+/Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/berg/gpu/metal/plugin/../src/bgmtl.m:2482:1: note: annotate 'newTextureViewWithDescriptor:' with an availability attribute to silence this warning
+ 2482 | - (id)newTextureViewWithDescriptor:(MTLTextureViewDescriptor *)d
+      | ^
+ 2483 | {
+      |  API_AVAILABLE(ios(26.0))
+33 warnings generated.
+total 20592
+-rwxr-xr-x  1 runner  staff    275968 Dec  5 11:03 Chlorophyll
+-rw-r--r--  1 runner  staff       705 Dec  5 11:03 Info.plist
+-rwxr-xr-x  1 runner  staff  10149776 Dec  5 11:03 libbgair.dylib
+-rwxr-xr-x  1 runner  staff    106944 Dec  5 11:03 libdrm.2.dylib
 ```
 ## /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/setup.log
 ```
