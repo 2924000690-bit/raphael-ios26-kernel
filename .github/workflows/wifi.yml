@@ -1,0 +1,131 @@
+name: xnu-ios26-raphael-wifi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/wifi.yml"
+
+permissions:
+  contents: write
+
+env:
+  DXB_REPO: https://github.com/blacktop/darwin-xnu-build
+  DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+  MACOS_VERSION: "26.5"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare sources and patches
+        run: |
+          set -euo pipefail
+          git init -q dxb
+          git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
+          git -C dxb checkout -q FETCH_HEAD
+          mkdir -p dxb/patches/26.0
+          base64 -D -i ios26-port.tar.gz.b64 -o /tmp/ios26-port.tar.gz
+          mkdir -p /tmp/ios26-port
+          tar -xzf /tmp/ios26-port.tar.gz -C /tmp/ios26-port
+          sed -i '' 's/config_sched_traditional config_sched_multiq/config_sched_timeshare_core config_sched_traditional config_sched_multiq/' /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch
+          cp /tmp/ios26-port/patches/0001-raphael-arm64e-pac-emulation.patch dxb/patches/26.0/zz-0001-raphael-pac.patch
+          cp /tmp/ios26-port/patches/0002-raphael-sweet-16k-platform.patch dxb/patches/26.0/zz-0002-raphael-sweet.patch
+          base64 -D -i 0003.patch.gz.b64 | gunzip > dxb/patches/26.0/zz-0003-raphael-stubs.patch
+          curl -fsSL "https://raw.githubusercontent.com/WuLiao-office/k20pro-ios18/8d877d3735696e0150ca8c8349f106899cf2ade5/xnu/patches-11215/0261-raphael-gpu-a640.patch" -o dxb/patches/26.0/zz-0004-raphael-a640.patch
+          echo "9ef2268e1578ffac53bc81607a20119b5524084320f2f0b45ca60cefe6a185ff  dxb/patches/26.0/zz-0004-raphael-a640.patch" | shasum -a 256 -c -
+          mkdir -p /tmp/hakios
+          curl -fsSL "https://aka.doubaocdn.com/s/IvfW2o8GEv" -o /tmp/hakios.tar.gz
+          tar -xzf /tmp/hakios.tar.gz -C /tmp/hakios
+          cp /tmp/hakios/stage.sh dxb/patches/26.0/zz-0005-hakios.sh
+          sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
+
+      - name: Inject plain-arm64 link stubs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('dxb/build.sh')
+          s = p.read_text()
+          old = '    patches\n    venv\n'
+          stub = '\n'.join([
+              '    patches',
+              "    sed -i '' '/IOUnifiedAddressTranslator/d' xnu/config/Private.arm64.exports || true",
+              '    cat >> "${WORK_DIR}/xnu/osfmk/kern/exclaves.c" <<\'EOF\'',
+              '',
+              '/* raphael early-log link stubs */',
+              'int',
+              'ml_device_is_prod_fused(void)',
+              '{',
+              '\treturn 1;',
+              '}',
+              '',
+              'void',
+              'tb_transport_startup(void)',
+              '{',
+              '}',
+              'EOF',
+              '    venv',
+              '',
+          ])
+          assert old in s, 'anchor missing'
+          p.write_text(s.replace(old, stub, 1))
+          PY
+
+      - name: Host dependencies
+        run: |
+          set -euo pipefail
+          brew install jq gum bash cmake ninja
+          printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
+          sudo chmod +x /usr/local/bin/xcodes
+          XC=/Applications/Xcode_26.6.app
+          test -d "$XC" || XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$XC"
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Arm SWEET board library watcher
+        run: |
+          cat > /tmp/sweet_lib_watch.sh <<'EOS'
+          while [ ! -d /Library/Developer/KDKs/KDK_26.5_25F71.kdk ]; do sleep 1; done
+          LIB=/Library/Developer/KDKs/KDK_26.5_25F71.kdk/System/Library/KernelSupport
+          sudo mkdir -p "$LIB"
+          echo 'void __sweet_board_stub(void) {}' > /tmp/sweet_board_stub.c
+          clang -c /tmp/sweet_board_stub.c -o /tmp/sweet_board_stub.o
+          sudo ar rcs "$LIB/libSWEET.os.DEVELOPMENT.a" /tmp/sweet_board_stub.o
+          EOS
+          nohup bash /tmp/sweet_lib_watch.sh > /tmp/sweet_lib_watch.out 2>&1 &
+          echo started
+
+      - name: Build XNU 12377 (SWEET, ARM64)
+        id: build
+        working-directory: dxb
+        env:
+          MAKEFLAGS: "-k"
+          ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG: arm64
+        run: |
+          set +e
+          bash build.sh 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          echo "build_exit=$rc"
+          grep -nE 'error:|fatal error:' build.log | head -40 || true
+          exit "$rc"
+
+      - name: Collect kernel
+        if: always()
+        run: |
+          mkdir -p out
+          cp -a dxb/build/xnu.obj/DEVELOPMENT_ARM64_SWEET/kernel.* out/ 2>/dev/null || true
+          ls -lh out
+          (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
+
+      - name: Upload kernel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xnu-wifi-kernel
+          path: out/
