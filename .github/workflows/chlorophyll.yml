@@ -137,6 +137,11 @@ jobs:
           PY
           sed -n '128,142p' work/mesa-air/mesa/meson.build
 
+      - name: Apply fd-screen-trim additions
+        run: |
+          set -euxo pipefail
+          python3 ci/fd-screen-trim.py work/mesa-air/mesa
+
       - name: Build libbgair for iOS
         env:
           GPU_EAGL_CROSS: ${{ github.workspace }}/work/ios-arm64e.cross
