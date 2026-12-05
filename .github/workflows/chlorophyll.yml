@@ -100,7 +100,6 @@ jobs:
           open(p, 'w').write(s)
           print('patched both')
           PY
-          sed -n '12,40p' berg/gpu/metal/build-host.sh
 
       - name: Build host tools
         run: |
@@ -154,7 +153,13 @@ jobs:
             for f in host ios plugin; do
               echo "## $f.log"
               echo '```'
-              tail -300 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
+              tail -200 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
+              echo '```'
+            done
+            for f in "$GPU_METAL_WORK/mesa-air/setup.log" "$GPU_METAL_WORK/mesa-air/setup-ios.log"; do
+              echo "## $f"
+              echo '```'
+              tail -80 "$f" 2>/dev/null || echo "(none)"
               echo '```'
             done
           } > ci/chloro-last.log
