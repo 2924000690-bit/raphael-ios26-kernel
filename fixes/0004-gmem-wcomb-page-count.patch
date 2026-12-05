@@ -1,0 +1,35 @@
+diff --git a/bsd/dev/sweet_a630.c b/bsd/dev/sweet_a630.c
+--- a/bsd/dev/sweet_a630.c
++++ b/bsd/dev/sweet_a630.c
+@@ -1593,9 +1593,9 @@
+  * A640 only: the non-legacy GMU firmware places code and data outside its TCMs (a6xx_gmu_memory_probe for the
+  * a640 family: icache at GMU VA 0x04000 and dcache at 0x44000, 256 KiB - 16 KiB each). One contiguous block maps GMU
+  * VA 0x4000-0x7ffff (the DTCM window 0x40000-0x43fff in between is also mapped but the GMU never fetches it over
+  * the bus); two more table pages: L2 for VA [0, 1 GiB) and L3 for [0, 2 MiB).
+  */
+-#define GMEM_SIZE_A640          0x12000
++#define GMEM_SIZE_A640          0x14000
+ #define GMEM_L2B                0x10000
+ #define GMEM_L3C                0x11000
+ #define GMU_VA_CACHE            0x00004000u
+@@ -1636,7 +1636,19 @@ gpu_gmem_alloc(void)
+ 		pte_wr(gmem, GMEM_L1 + 0, (gmem_pa + GMEM_L2B) | PTE_TABLE);            /* VA [0, 1 GiB) */
+ 		pte_wr(gmem, GMEM_L2B + 0, (gmem_pa + GMEM_L3C) | PTE_TABLE);           /* VA [0, 2 MiB) */
+ 		for (uint32_t done = 0; done < GCACHE_SIZE; done += 0x1000) {
+ 			uint32_t v = GMU_VA_CACHE + done;
+ 			pte_wr(gmem, GMEM_L3C + 8 * ((v >> 12) & 0x1ff), (gcache_pa + done) | PTE_PAGE_GMU);
+ 		}
++		/*
++		 * The A640 table pages live in the last 16 KiB page of the block, past the
++		 * pages dma_alloc() switched to WCOMB, so they stay cacheable and the SMMU
++		 * walks stale zeroed tables (CB0 FSR 0x402 on the first GMU data read).
++		 */
++		sweet_dma_sync_va((const void *)gmem, GMEM_SIZE_A640);
++		printf("SWEET GPU: GMU tables gmem 0x%llx gcache 0x%llx L1[0] 0x%llx L2B[0] 0x%llx L3C[0x57] 0x%llx want 0x%llx\n",
++		    gmem_pa, gcache_pa,
++		    (unsigned long long)((volatile uint64_t *)(gmem + GMEM_L1))[0],
++		    (unsigned long long)((volatile uint64_t *)(gmem + GMEM_L2B))[0],
++		    (unsigned long long)((volatile uint64_t *)(gmem + GMEM_L3C))[0x57],
++		    (unsigned long long)((gcache_pa + 0x53000) | PTE_PAGE_GMU));
+ 		printf("SWEET GPU: GMU icache/dcache at 0x%llx: VA 0x%08x-0x%08x\n", gcache_pa, GMU_VA_CACHE, GMU_VA_CACHE + GCACHE_SIZE);
+ 
