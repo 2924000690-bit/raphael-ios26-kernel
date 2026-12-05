@@ -27,6 +27,22 @@ import sys
 
 patch_dir = sys.argv[1] if len(sys.argv) > 1 else "dxb/patches/26.0"
 
+# --- raphael a640 GMU tables: give the WCOMB block whole 16 KiB pages -------
+# dma_alloc() switches only size/PAGE_SIZE pages to WCOMB and PAGE_SIZE is
+# 16 KiB, so GMEM_SIZE_A640 = 0x12000 (4.5 pages) left the fifth page cacheable
+# - and GMEM_L2B (0x10000) plus GMEM_L3C (0x11000) both live there. The SMMU
+# then walked zeroed tables: CB0 FSR 0x402 / FAR 0x57308 on the first GMU data
+# read, the CM3 ran but never wrote 0xbabeface. 0x14000 gives five whole pages.
+for _p in sorted(glob.glob(os.path.join(patch_dir, "*0261*raphael*gpu*a640*.patch"))):
+    _t = open(_p).read()
+    _old = "#define GMEM_SIZE_A640          0x12000"
+    if _old not in _t:
+        print(f"patch_raphael_gmem: {_p} has no {_old!r}")
+        continue
+    open(_p, "w").write(_t.replace(_old, "#define GMEM_SIZE_A640          0x14000"))
+    print(f"patch_raphael_gmem: {_p} GMEM_SIZE_A640 -> 0x14000")
+
+
 candidates = sorted(glob.glob(os.path.join(patch_dir, "*0020*stage*bearssl*.sh")))
 if not candidates:
     sys.exit(f"FAIL patch_bearssl: no 0020-stage-bearssl.sh under {patch_dir}")
