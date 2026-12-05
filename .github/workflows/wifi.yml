@@ -42,6 +42,21 @@ jobs:
           curl -fsSL "https://aka.doubaocdn.com/s/IvfW2o8GEv" -o /tmp/hakios.tar.gz
           tar -xzf /tmp/hakios.tar.gz -C /tmp/hakios
           cp /tmp/hakios/stage.sh dxb/patches/26.0/zz-0005-hakios.sh
+          cat > /tmp/hakios/sweet_board.h <<'HDR'
+          #ifndef _SWEET_BOARD_H_
+          #define _SWEET_BOARD_H_
+          #include <stdbool.h>
+          #include <string.h>
+          static inline bool
+          sweet_board_is(const char *want)
+          {
+            return want && strcmp(want, "xiaomi,raphael") == 0;
+          }
+          static inline bool sweet_board_beryllium(void) { return false; }
+          static inline bool sweet_board_raphael(void) { return true; }
+          #endif
+          HDR
+          printf 'cp /tmp/hakios/sweet_board.h bsd/dev/sweet_board.h\n' >> /tmp/hakios/stage.sh
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
       - name: Inject plain-arm64 link stubs
@@ -126,6 +141,7 @@ jobs:
         run: |
           mkdir -p out
           cp -a dxb/build/xnu.obj/DEVELOPMENT_ARM64_SWEET/kernel.* out/ 2>/dev/null || true
+          cp dxb/build.log out/build.log 2>/dev/null || true
           ls -lh out
           (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
 
