@@ -118,6 +118,25 @@ jobs:
           cd berg/gpu/metal
           ./build-host.sh 2>&1 | tee "$GPU_METAL_WORK/host.log"
 
+      - name: Enable freedreno msm (libdrm) for iOS
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          p = 'work/mesa-air/mesa/meson.build'
+          s = open(p).read()
+          anchor = "system_has_kms_drm = ['openbsd', 'netbsd', 'freebsd', 'gnu/kfreebsd', 'dragonfly', 'linux', 'sunos', 'android', 'managarm'].contains(host_machine.system())"
+          assert anchor in s, 'system_has_kms_drm line not found'
+          block = ("\n# Bergamota: iOS builds the freedreno msm backend over the libdrm stand-in\n"
+                   "if host_machine.system() == 'darwin' and get_option('freedreno-kmds').contains('msm')\n"
+                   "  system_has_kms_drm = true\n"
+                   "endif\n")
+          if 'Bergamota: iOS builds the freedreno' not in s:
+              s = s.replace(anchor, anchor + block, 1)
+              open(p, 'w').write(s)
+          print('patched meson.build')
+          PY
+          sed -n '128,142p' work/mesa-air/mesa/meson.build
+
       - name: Build libbgair for iOS
         env:
           GPU_EAGL_CROSS: ${{ github.workspace }}/work/ios-arm64e.cross
