@@ -36,8 +36,6 @@ jobs:
           set -euxo pipefail
           git clone --depth 1 --branch ios26 --recurse-submodules --shallow-submodules \
             https://github.com/ry-diffusion/Bergamota.git berg
-          git -C berg submodule status | head -20
-          ls -la berg/gpu/metal | head -40
           ls berg/gpu/metal/mesa | head -5 || true
 
       - name: Cross file
@@ -91,12 +89,16 @@ jobs:
           s = open(p).read()
           old = 'git clone -q --shared "$EAGL_MESA" mesa'
           assert old in s, 'build-host.sh clone line changed'
-          s = s.replace(old, 'cp -a "$EAGL_MESA" mesa')
-          s = s.replace('git -C mesa apply ', 'patch -p1 -d mesa -i ')
+          new = ('cp -a "$EAGL_MESA" mesa\n'
+                 'rm -rf mesa/.git\n'
+                 'git -C mesa init -q\n'
+                 'git -C mesa add -A\n'
+                 'git -C mesa -c user.email=ci@runner -c user.name=ci commit -qm base')
+          s = s.replace(old, new)
           open(p, 'w').write(s)
           print('patched both')
           PY
-          grep -n "cp -a\|patch -p1 -d mesa" berg/gpu/metal/build-host.sh
+          sed -n '12,30p' berg/gpu/metal/build-host.sh
 
       - name: Build host tools
         run: |
@@ -158,6 +160,7 @@ jobs:
           git config user.email "ci-bot@users.noreply.github.com"
           git add ci/chloro-last.log
           git commit -m "ci: chlorophyll log of run ${{ github.run_id }}" || true
+          git pull --rebase origin main || true
           git push origin HEAD:main || true
 
       - name: Publish
