@@ -1,6 +1,6 @@
-# build failure 47344601467
+# build failure 47465451150
 
-sha: e9143372e96534a3afff168296f14913a7cf8bc2
+sha: 53195d33ae200e5ada3a686c6606b17ee085a946
 
 ## compile errors
 ```
@@ -14,14 +14,12 @@ sha: e9143372e96534a3afff168296f14913a7cf8bc2
 error: makedefs/MakeInc.def: patch does not apply
 [33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/remove_applefeatures_include.patch (already upstream, previously applied, or malformed): error: patch failed: osfmk/vm/vm_resident.c:61
 error: osfmk/vm/vm_resident.c: patch does not apply
-[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0002-sweet-ios26-dump.patch (already upstream, previously applied, or malformed): error: patch failed: iokit/Kernel/arm/SweetSurface.cpp:675
-error: iokit/Kernel/arm/SweetSurface.cpp: patch does not apply
-[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0002-sweet-ios26-dump.patch
+[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch (already upstream, previously applied, or malformed): error: patch failed: bsd/dev/sweet_a630.c:1593
+error: bsd/dev/sweet_a630.c: patch does not apply
+[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch
 ```
 ## build.log tail
 ```
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0238-sweet-aks-key-wrap.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0239-beryllium-bt-hci-compat.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0240-beryllium-fb-scanout-gpu-blit.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0241-beryllium-fb-scanout-blit-async.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0242-beryllium-fb-backlight-follows-ios.patch
@@ -67,7 +65,9 @@ error: iokit/Kernel/arm/SweetSurface.cpp: patch does not apply
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1111-beryllium-mpss-load.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1112-beryllium-mpss-smp2p-outbound.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0001-sweet-surface-ios26-probe.patch
-[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0002-sweet-ios26-dump.patch (already upstream, previously applied, or malformed): error: patch failed: iokit/Kernel/arm/SweetSurface.cpp:675
-error: iokit/Kernel/arm/SweetSurface.cpp: patch does not apply
-[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0002-sweet-ios26-dump.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0002-sweet-ios26-dump.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0003-hfs-event-timing-alias.patch
+[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch (already upstream, previously applied, or malformed): error: patch failed: bsd/dev/sweet_a630.c:1593
+error: bsd/dev/sweet_a630.c: patch does not apply
+[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch
 ```
