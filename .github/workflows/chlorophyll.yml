@@ -1,0 +1,144 @@
+name: chlorophyll-ios26
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chlorophyll.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      GPU_METAL_WORK: ${{ github.workspace }}/work
+      GPU_EAGL_VENV: ${{ github.workspace }}/venv
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deps
+        run: |
+          set -euxo pipefail
+          brew install meson ninja bison pkg-config cmake
+          python3 -m venv "$GPU_EAGL_VENV"
+          "$GPU_EAGL_VENV/bin/pip" install -q --upgrade pip
+          "$GPU_EAGL_VENV/bin/pip" install -q mako pyyaml packaging setuptools meson lxml
+          echo "$GPU_EAGL_VENV/bin" >> "$GITHUB_PATH"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Fetch Bergamota
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch ios26 --recurse-submodules --shallow-submodules \
+            https://github.com/ry-diffusion/Bergamota.git berg
+          git -C berg submodule status | head -20
+          ls -la berg/gpu/metal | head -40
+
+      - name: Cross file
+        run: |
+          set -euxo pipefail
+          mkdir -p "$GPU_METAL_WORK"
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          BISON="$(brew --prefix bison)/bin/bison"
+          cat > "$GPU_METAL_WORK/ios-arm64e.cross" <<EOF
+          [binaries]
+          c = ['xcrun','--sdk','iphoneos','clang','-arch','arm64e']
+          cpp = ['xcrun','--sdk','iphoneos','clang++','-arch','arm64e']
+          objc = ['xcrun','--sdk','iphoneos','clang','-arch','arm64e']
+          ar = ['xcrun','--sdk','iphoneos','ar']
+          strip = ['xcrun','--sdk','iphoneos','strip']
+          ranlib = ['xcrun','--sdk','iphoneos','ranlib']
+          bison = '$BISON'
+          pkg-config = '$(command -v pkg-config)'
+
+          [built-in options]
+          pkg_config_path = ['$GPU_METAL_WORK/mesa-air/pc-ios']
+          c_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+          cpp_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+          c_link_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+          cpp_link_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+
+          [host_machine]
+          system = 'darwin'
+          subsystem = 'ios'
+          cpu_family = 'aarch64'
+          cpu = 'arm64e'
+          endian = 'little'
+
+          [properties]
+          needs_exe_wrapper = true
+          EOF
+          cat "$GPU_METAL_WORK/ios-arm64e.cross"
+
+      - name: Patch signing step
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          p = 'berg/gpu/freedreno-sweet/build.sh'
+          s = open(p).read()
+          old = '"$HERE/../../tools/renegade/renegade" strip --sign -o "$OUT/libdrm.2.dylib" "$OUT/libdrm.2.arm64e.dylib"'
+          new = 'cp "$OUT/libdrm.2.arm64e.dylib" "$OUT/libdrm.2.dylib"; codesign -f -s - "$OUT/libdrm.2.dylib" || true'
+          assert old in s, 'freedreno-sweet/build.sh changed'
+          open(p, 'w').write(s.replace(old, new))
+          print('patched')
+          PY
+
+      - name: Build host tools
+        working-directory: berg/gpu/metal
+        run: |
+          set -euxo pipefail
+          ./build-host.sh
+
+      - name: Build libbgair for iOS
+        working-directory: berg/gpu/metal
+        env:
+          GPU_EAGL_CROSS: ${{ github.workspace }}/work/ios-arm64e.cross
+        run: |
+          set -euxo pipefail
+          ./build-ios.sh
+
+      - name: Build Chlorophyll.bundle
+        run: |
+          set -euxo pipefail
+          OUT="$GPU_METAL_WORK/out"
+          mkdir -p "$OUT"
+          cp "$GPU_METAL_WORK/mesa-air/build-ios/src/gallium/drivers/freedreno/libbgair.dylib" "$OUT/"
+          cp "$GPU_METAL_WORK/mesa-air/drm-ios/libdrm.2.dylib" "$OUT/"
+          ls -la "$OUT"
+          cd berg/gpu/metal
+          ./plugin/build.sh "$OUT"
+          codesign -f -s - "$OUT/Chlorophyll.bundle/Chlorophyll" || true
+          codesign -f -s - "$OUT/Chlorophyll.bundle/libbgair.dylib" || true
+          codesign -f -s - "$OUT/Chlorophyll.bundle/libdrm.2.dylib" || true
+          file "$OUT/Chlorophyll.bundle/Chlorophyll" || true
+          otool -L "$OUT/Chlorophyll.bundle/Chlorophyll" || true
+          du -sh "$OUT/Chlorophyll.bundle"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chlorophyll-bundle
+          path: |
+            work/out/Chlorophyll.bundle
+            work/out/libbgair.dylib
+          if-no-files-found: warn
+
+      - name: Publish
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euxo pipefail
+          cd "$GPU_METAL_WORK/out"
+          tar czf Chlorophyll-ios26.tar.gz Chlorophyll.bundle libbgair.dylib
+          shasum -a 256 Chlorophyll-ios26.tar.gz > Chlorophyll-ios26.tar.gz.sha256
+          TAG="chloro-$(echo ${{ github.sha }} | cut -c1-7)-${{ github.run_number }}"
+          gh release create "$TAG" Chlorophyll-ios26.tar.gz Chlorophyll-ios26.tar.gz.sha256 \
+            --repo "${{ github.repository }}" \
+            --title "$TAG" \
+            --notes "Chlorophyll.bundle for iOS 26 raphael (run ${{ github.run_id }})" || true
