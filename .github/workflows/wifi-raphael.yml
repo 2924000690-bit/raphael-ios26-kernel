@@ -71,7 +71,7 @@ jobs:
           for f in "$RPS"/02[6-9]*-*.patch; do
             [ -e "$f" ] || continue
             base=$(basename "$f")
-            case "$base" in 0294-*|0295-*) continue;; esac
+            case "$base" in 0291-*|0294-*|0295-*) continue;; esac
             cp "$f" "$PDIR/zz-raphael-$base"
           done
           # aux sources the raphael series installs (sweet scanout + DSI DCS)
@@ -122,6 +122,29 @@ jobs:
           EOF
           EOS
           chmod +x "$PDIR/zz-raphael-0290-hakios.sh" "$PDIR/zz-raphael-0292-stub.sh" "$PDIR/zz-raphael-0290-stubs.sh"
+          cat > "$PDIR/zz-raphael-0291-register.sh" <<'EOS'
+          #!/bin/bash
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('bsd/conf/files')
+          s = p.read_text()
+          names = ['wifi','wlfw','qmi','lx','net','sta','apple80211','wifi_shim']
+          add = ''.join('bsd/dev/hakios.%s.c\t\tstandard\n' % n for n in names if ('hakios.%s.c' % n) not in s)
+          if add:
+              p.write_text(s + ('' if s.endswith('\n') else '\n') + add)
+          p = pathlib.Path('bsd/kern/bsd_init.c')
+          s = p.read_text()
+          if 'hakios.input.h' not in s:
+              s = s.replace('#include <miscfs/devfs/devfsdefs.h>',
+                            '#include <miscfs/devfs/devfsdefs.h>\n#include <sys/hakios.input.h>', 1)
+          if 'hakios_wifi_init();' not in s:
+              s = s.replace('devfs_kernel_mount(mounthere);',
+                            'devfs_kernel_mount(mounthere);\n\thakios_wifi_init();', 1)
+          p.write_text(s)
+          PY
+          EOS
+          chmod +x "$PDIR/zz-raphael-0291-register.sh"
 
           # 3) local fixes, applied last
           if [ -d fixes ] && ls fixes/*.patch >/dev/null 2>&1; then
