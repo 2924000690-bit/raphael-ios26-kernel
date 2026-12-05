@@ -113,6 +113,12 @@ jobs:
           rc=${PIPESTATUS[0]}
           echo "build_exit=$rc"
           grep -nE 'error:|fatal error:' build.log | head -40 || true
+          if [ "$rc" -ne 0 ] && [ -f build.log ]; then
+            gzip -9 -c build.log > /tmp/build-failure.log.gz
+            export GH_TOKEN="${{ github.token }}"
+            gh release view ci-logs -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create ci-logs -R "$GITHUB_REPOSITORY" -t "CI failure logs" -n "logs" || true
+            gh release upload ci-logs /tmp/build-failure.log.gz -R "$GITHUB_REPOSITORY" --clobber || true
+          fi
           exit "$rc"
 
       - name: Collect kernel
