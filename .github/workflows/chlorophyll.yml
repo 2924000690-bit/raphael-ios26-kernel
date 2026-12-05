@@ -38,7 +38,7 @@ jobs:
             https://github.com/ry-diffusion/Bergamota.git berg
           git -C berg submodule status | head -20
           ls -la berg/gpu/metal | head -40
-          git -C berg/gpu/metal/mesa log -1 --oneline || true
+          ls berg/gpu/metal/mesa | head -5 || true
 
       - name: Cross file
         run: |
@@ -90,11 +90,13 @@ jobs:
           p = 'berg/gpu/metal/build-host.sh'
           s = open(p).read()
           old = 'git clone -q --shared "$EAGL_MESA" mesa'
-          new = 'cp -a "$EAGL_MESA" mesa'
-          assert old in s, 'build-host.sh changed'
-          open(p, 'w').write(s.replace(old, new))
+          assert old in s, 'build-host.sh clone line changed'
+          s = s.replace(old, 'cp -a "$EAGL_MESA" mesa')
+          s = s.replace('git -C mesa apply ', 'patch -p1 -d mesa -i ')
+          open(p, 'w').write(s)
           print('patched both')
           PY
+          grep -n "cp -a\|patch -p1 -d mesa" berg/gpu/metal/build-host.sh
 
       - name: Build host tools
         run: |
@@ -148,7 +150,7 @@ jobs:
             for f in host ios plugin; do
               echo "## $f.log"
               echo '```'
-              tail -120 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
+              tail -150 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
               echo '```'
             done
           } > ci/chloro-last.log
