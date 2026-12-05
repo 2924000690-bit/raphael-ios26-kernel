@@ -1,0 +1,41 @@
+diff --git a/iokit/Kernel/arm/SweetEntitlements.cpp b/iokit/Kernel/arm/SweetEntitlements.cpp
+--- a/iokit/Kernel/arm/SweetEntitlements.cpp
++++ b/iokit/Kernel/arm/SweetEntitlements.cpp
+@@ -69,14 +69,35 @@
+ 
+ 	/* OSUnserializeXML needs a terminating NUL inside the buffer. */
+ 	size_t text_len = blob_len - sizeof(CS_GenericBlob);
+-	char *text = (char *)kalloc_data(text_len + 1, Z_WAITOK);
++	size_t text_alloc = text_len + 1;
++	char *text = (char *)kalloc_data(text_alloc, Z_WAITOK);
+ 	if (text == NULL) {
+ 		return NULL;
+ 	}
+ 	memcpy(text, blob->data, text_len);
++	/*
++	 * OSUnserializeXML only knows &lt; &gt; &amp;; any other entity makes the
++	 * whole plist unreadable. ios26 entitlements quote SBPL strings, which
++	 * come out as &quot; (and occasionally &apos;), so fold those two in
++	 * place before parsing. The copy still holds the original bytes when the
++	 * blob is handed back through CS_OPS_ENTITLEMENTS_BLOB.
++	 */
++	size_t out_len = 0;
++	for (size_t i = 0; i < text_len; i++) {
++		if (i + 6 <= text_len && !memcmp(&text[i], "&quot;", 6)) {
++			text[out_len++] = '"';
++			i += 5;
++		} else if (i + 6 <= text_len && !memcmp(&text[i], "&apos;", 6)) {
++			text[out_len++] = '\'';
++			i += 5;
++		} else {
++			text[out_len++] = text[i];
++		}
++	}
++	text_len = out_len;
+ 	text[text_len] = '\0';
+ 	OSObject *parsed = OSUnserializeXML(text, text_len + 1);
+-	kfree_data(text, text_len + 1);
++	kfree_data(text, text_alloc);
+ 
+ 	OSDictionary *dict = OSDynamicCast(OSDictionary, parsed);
+ 	if (dict == NULL) {
