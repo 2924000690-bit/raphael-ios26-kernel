@@ -97,11 +97,21 @@ jobs:
           s = s.replace(old, new)
           s = s.replace('git -C mesa apply "$HERE/patches/$p.patch"',
                         'if git -C mesa apply --check "$HERE/patches/$p.patch"; then git -C mesa apply "$HERE/patches/$p.patch"; echo "APPLIED $p"; else echo "SKIP_PATCH $p"; fi')
-          open(p, 'w').write(s)
+          # the host Meson configuration is only needed for the translator CLI tools; the iOS
+          # cross build below configures its own tree, so stop before it
+          lines = s.splitlines(True)
+          out = []
+          for ln in lines:
+              if ln.startswith('[ -d build ] || PKG_CONFIG_PATH='):
+                  out.append('echo "HOST_MESON_SKIPPED"\n')
+                  break
+              out.append(ln)
+          open(p, 'w').write(''.join(out))
           print('patched both')
           PY
+          tail -5 berg/gpu/metal/build-host.sh
 
-      - name: Build host tools
+      - name: Prepare mesa tree
         run: |
           set -euxo pipefail
           mkdir -p "$GPU_METAL_WORK"
@@ -156,10 +166,10 @@ jobs:
               tail -200 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
               echo '```'
             done
-            for f in "$GPU_METAL_WORK/mesa-air/setup.log" "$GPU_METAL_WORK/mesa-air/setup-ios.log"; do
+            for f in "$GPU_METAL_WORK/mesa-air/setup.log" "$GPU_METAL_WORK/mesa-air/setup-ios.log" "$GPU_METAL_WORK/mesa-air/meson-logs/meson-log.txt"; do
               echo "## $f"
               echo '```'
-              tail -80 "$f" 2>/dev/null || echo "(none)"
+              tail -100 "$f" 2>/dev/null || echo "(none)"
               echo '```'
             done
           } > ci/chloro-last.log
