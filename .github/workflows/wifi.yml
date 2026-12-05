@@ -101,6 +101,20 @@ jobs:
           EOF
           EOS
           chmod +x dxb/patches/26.0/zz-0006-stubs.sh
+          cat > dxb/patches/26.0/zz-0007-prune-exports.sh <<'EOS'
+          #!/bin/bash
+          set -euo pipefail
+          names="nvme_ppl_get_desc pmap_acquire_iommu_scratch_area pmap_alloc_iommu_page pmap_create_aligned_buffer pmap_cs_configuration pmap_destroy_aligned_buffer pmap_free_iommu_page pmap_has_iofilter_protected_write pmap_iommu_alloc_contiguous_pages pmap_iommu_init pmap_iommu_ioctl pmap_iommu_iovmalloc pmap_iommu_iovmfree pmap_iommu_map pmap_iommu_unmap pmap_ref_iommu_table pmap_register_iommu_mapping pmap_release_iommu_scratch_area pmap_unregister_iommu_mapping sart_get_desc sptm_gen3dart_clamp_tlimits sptm_gen3dart_clear_all_interrupts sptm_gen3dart_clear_err sptm_gen3dart_clear_exception sptm_gen3dart_clear_perf_interrupts sptm_gen3dart_disable_all_interrupts sptm_gen3dart_disable_translation sptm_gen3dart_enable_translation sptm_gen3dart_init sptm_gen3dart_map sptm_gen3dart_map_table sptm_gen3dart_powerdown sptm_gen3dart_powerup sptm_gen3dart_query_tlb sptm_gen3dart_read_smmu_stt_index sptm_gen3dart_set_smmu_window sptm_gen3dart_test_translation sptm_gen3dart_unmap sptm_gen3dart_unmap_table t6000dart_get_desc t6000dart_vo_tte t8020dart_get_desc t8020dart_vo_tte t8110dart_get_desc t8110dart_max_translation_levels t8110dart_vo_tt_index t8110dart_vo_tte uat_get_desc tb_client_connection_activate tb_client_connection_create tb_client_connection_create_with_endpoint tb_client_connection_create_with_endpoint_static tb_client_connection_destruct tb_client_connection_message_construct tb_client_connection_message_destruct tb_client_connection_message_reset tb_connection_get_context tb_connection_get_transport tb_connection_send_query tb_connection_set_context tb_endpoint_create tb_endpoint_create_with_data tb_endpoint_create_with_data_f tb_endpoint_create_with_value tb_endpoint_create_with_value_static tb_endpoint_destruct tb_endpoint_get_data tb_endpoint_get_interface_identifier tb_endpoint_get_options tb_endpoint_get_type tb_endpoint_get_value tb_endpoint_set_interface_identifier tb_forwarding_connection_activate tb_forwarding_connection_create tb_forwarding_connection_create_with_endpoint tb_forwarding_connection_destruct tb_message_complete tb_message_configure_received tb_message_construct tb_message_copy_buffer tb_message_decode_bool tb_message_decode_buf tb_message_decode_f32 tb_message_decode_f64 tb_message_decode_s16 tb_message_decode_s32 tb_message_decode_s64 tb_message_decode_s8 tb_message_decode_u16 tb_message_decode_u32 tb_message_decode_u64 tb_message_decode_u8 tb_message_destruct tb_message_encode_bool tb_message_encode_buf tb_message_encode_f32 tb_message_encode_f64 tb_message_encode_s16 tb_message_encode_s32 tb_message_encode_s64 tb_message_encode_s8 tb_message_encode_u16 tb_message_encode_u32 tb_message_encode_u64 tb_message_encode_u8 tb_message_get_client_identifier tb_message_get_disposition tb_message_get_state tb_message_get_transport_buffer tb_message_measure_subrange tb_message_precheck_decoding tb_message_precheck_encoding tb_message_raw_decode_bool tb_message_raw_decode_buf tb_message_raw_decode_f32 tb_message_raw_decode_f64 tb_message_raw_decode_range_bool tb_message_raw_decode_range_f32 tb_message_raw_decode_range_f64 tb_message_raw_decode_range_s16 tb_message_raw_decode_range_s32 tb_message_raw_decode_range_s64 tb_message_raw_decode_range_s8 tb_message_raw_decode_range_u16 tb_message_raw_decode_range_u32 tb_message_raw_decode_range_u64 tb_message_raw_decode_range_u8 tb_message_raw_decode_s16 tb_message_raw_decode_s32 tb_message_raw_decode_s64 tb_message_raw_decode_s8 tb_message_raw_decode_u16 tb_message_raw_decode_u32 tb_message_raw_decode_u64 tb_message_raw_decode_u8 tb_message_raw_encode_bool tb_message_raw_encode_buf tb_message_raw_encode_f32 tb_message_raw_encode_f64 tb_message_raw_encode_range_bool tb_message_raw_encode_range_f32 tb_message_raw_encode_range_f64 tb_message_raw_encode_range_s16 tb_message_raw_encode_range_s32 tb_message_raw_encode_range_s64 tb_message_raw_encode_range_s8 tb_message_raw_encode_range_u16 tb_message_raw_encode_range_u32 tb_message_raw_encode_range_u64 tb_message_raw_encode_range_u8 tb_message_raw_encode_s16 tb_message_raw_encode_s32 tb_message_raw_encode_s64 tb_message_raw_encode_s8 tb_message_raw_encode_u16 tb_message_raw_encode_u32 tb_message_raw_encode_u64 tb_message_raw_encode_u8 tb_message_set_client_identifier tb_message_set_disposition tb_message_set_state tb_message_size_bool tb_message_size_f32 tb_message_size_f64 tb_message_size_s16 tb_message_size_s32 tb_message_size_s64 tb_message_size_s8 tb_message_size_u16 tb_message_size_u32 tb_message_size_u64 tb_message_size_u8 tb_message_subrange tb_owned_buffer_allocate tb_owned_buffer_deallocate tb_service_connection_activate tb_service_connection_create tb_service_connection_create_f tb_service_connection_create_with_endpoint tb_service_connection_create_with_endpoint_f tb_service_connection_destruct tb_service_connection_message_configure_reply tb_service_connection_message_construct tb_service_connection_message_destruct tb_transport_call_message_handler tb_transport_get_context tb_transport_message_buffer_wrap_buffer tb_transport_set_message_handler tb_transport_set_message_handler_f tb_transport_set_reply_sent_handler"
+          for f in config/*.exports; do
+            [ -f "$f" ] || continue
+            for n in $names; do
+              if grep -qx "_$n" "$f"; then
+                grep -vx "_$n" "$f" > "$f.tmp"; mv "$f.tmp" "$f"
+              fi
+            done
+          done
+          EOS
+          chmod +x dxb/patches/26.0/zz-0007-prune-exports.sh
 
       - name: Inject plain-arm64 link stubs
         run: |
@@ -185,6 +199,11 @@ jobs:
           mkdir -p out
           cp -a dxb/build/xnu.obj/DEVELOPMENT_ARM64_SWEET/kernel.* out/ 2>/dev/null || true
           cp dxb/build.log out/build.log 2>/dev/null || true
+          if [ -f out/kernel.development.sweet ]; then
+            export GH_TOKEN="${{ github.token }}"
+            gh release view wifi-kernel -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create wifi-kernel -R "$GITHUB_REPOSITORY" -t "Wi-Fi kernel" -n "kernel builds" || true
+            gh release upload wifi-kernel out/kernel.development.sweet -R "$GITHUB_REPOSITORY" --clobber || true
+          fi
           ls -lh out
           (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
 
