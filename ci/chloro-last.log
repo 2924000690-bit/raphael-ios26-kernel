@@ -1,4 +1,4 @@
-# chlorophyll build 47507997211 (failure)
+# chlorophyll build 47508337894 (failure)
 
 ## host.log
 ```
@@ -26,6 +26,93 @@ SKIP_PATCH fd-screen-trim
 (none)
 ```
 ## plugin.log
+```
+(none)
+```
+## /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/setup.log
+```
+int i;
+
+Cached compiler stdout:
+ 
+Cached compiler stderr:
+ 
+Compiler for C++ supports arguments -Wno-missing-field-initializers: YES (cached)
+Running compile:
+Working directory:  /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpy_8hz2vj
+Code:
+extern int i;
+int i;
+
+-----------
+Command line: `c++ /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpy_8hz2vj/testfile.cpp -o /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpy_8hz2vj/output.obj -c -O0 -U_FORTIFY_SOURCE -fpermissive -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument -Wnarrowing -Wno-narrowing` -> 0
+Compiler for C++ supports arguments -Wno-narrowing: YES 
+Running compile:
+Working directory:  /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpa_cvxzx_
+Code:
+extern int i;
+int i;
+
+-----------
+Command line: `c++ /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpa_cvxzx_/testfile.cpp -o /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpa_cvxzx_/output.obj -c -O0 -U_FORTIFY_SOURCE -fpermissive -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument -Woverflow -Wno-overflow` -> 0
+Compiler for C++ supports arguments -Wno-overflow: YES 
+Running compile:
+Working directory:  /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmp4u0ni3nv
+Code:
+extern int i;
+int i;
+
+-----------
+Command line: `c++ /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmp4u0ni3nv/testfile.cpp -o /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmp4u0ni3nv/output.obj -c -O0 -U_FORTIFY_SOURCE -fpermissive -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument -Wpacked-bitfield-compat -Wno-packed-bitfield-compat` -> 1
+stderr:
+error: unknown warning option '-Wpacked-bitfield-compat'; did you mean '-Wpadded-bitfield'? [-Werror,-Wunknown-warning-option]
+error: unknown warning option '-Wno-packed-bitfield-compat'; did you mean '-Wno-padded-bitfield'? [-Werror,-Wunknown-warning-option]
+2 errors generated.
+-----------
+Compiler for C++ supports arguments -Wno-packed-bitfield-compat: NO 
+Running compile:
+Working directory:  /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmp_gv2ep_u
+Code:
+extern int i;
+int i;
+
+-----------
+Command line: `c++ /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmp_gv2ep_u/testfile.cpp -o /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmp_gv2ep_u/output.obj -c -O0 -U_FORTIFY_SOURCE -fpermissive -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument -Wreorder -Wno-reorder` -> 0
+Compiler for C++ supports arguments -Wno-reorder: YES 
+Running compile:
+Working directory:  /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmped48agxs
+Code:
+extern int i;
+int i;
+
+-----------
+Command line: `c++ /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmped48agxs/testfile.cpp -o /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmped48agxs/output.obj -c -O0 -U_FORTIFY_SOURCE -fpermissive -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument -Wreorder-init-list -Wno-reorder-init-list` -> 0
+Compiler for C++ supports arguments -Wno-reorder-init-list: YES 
+Running compile:
+Working directory:  /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmppb_95w_w
+Code:
+extern int i;
+int i;
+
+-----------
+Command line: `c++ /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmppb_95w_w/testfile.cpp -o /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmppb_95w_w/output.obj -c -O0 -U_FORTIFY_SOURCE -fpermissive -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument -Wsign-compare -Wno-sign-compare` -> 0
+Compiler for C++ supports arguments -Wno-sign-compare: YES 
+Running compile:
+Working directory:  /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpseocl3zp
+Code:
+extern int i;
+int i;
+
+-----------
+Command line: `c++ /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpseocl3zp/testfile.cpp -o /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/build/meson-private/tmpseocl3zp/output.obj -c -O0 -U_FORTIFY_SOURCE -fpermissive -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument -Wvla-cxx-extension -Wno-vla-cxx-extension` -> 0
+Compiler for C++ supports arguments -Wno-vla-cxx-extension: YES 
+
+mesa/src/gallium/drivers/freedreno/meson.build:288:4: ERROR: Unknown variable name "libfreedreno_drm". Did you mean "libfreedreno_ir3"?
+
+::endgroup::
+
+```
+## /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/setup-ios.log
 ```
 (none)
 ```
