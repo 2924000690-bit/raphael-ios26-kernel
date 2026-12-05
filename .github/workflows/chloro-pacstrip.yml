@@ -1,0 +1,69 @@
+name: chlorophyll-pacstrip
+
+# Re-sign the Chlorophyll.bundle produced by chlorophyll-ios26 after pacstripping it:
+# the phone's Kryo 485 has no ARMv8.3 pointer authentication, so every arm64e
+# binary loaded into userland must have its PAC instructions rewritten (SIGILL
+# otherwise).  This job only touches the release artifact, not Mesa.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chloro-pacstrip.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pacstrip:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch bundle and pacstrip
+        run: |
+          set -euxo pipefail
+          mkdir -p work/tools
+          cd work
+          curl -fL -o Chlorophyll-ios26.tar.gz \
+            https://github.com/2924000690-bit/raphael-ios26-kernel/releases/download/chloro-157ea10-9/Chlorophyll-ios26.tar.gz
+          shasum -a 256 Chlorophyll-ios26.tar.gz
+          tar xzf Chlorophyll-ios26.tar.gz
+          curl -fL -o tools/pacstrip.py \
+            https://raw.githubusercontent.com/ry-diffusion/Bergamota/ios26/tools/renegade/pacstrip.py
+          curl -fL -o tools/renegade_platform.py \
+            https://raw.githubusercontent.com/ry-diffusion/Bergamota/ios26/tools/renegade/renegade_platform.py
+          python3 tools/pacstrip.py --scan Chlorophyll.bundle/libbgair.dylib Chlorophyll.bundle/Chlorophyll Chlorophyll.bundle/libdrm.2.dylib
+
+      - name: Pacstrip and sign
+        run: |
+          set -euxo pipefail
+          cd work
+          for f in Chlorophyll.bundle/libbgair.dylib Chlorophyll.bundle/Chlorophyll Chlorophyll.bundle/libdrm.2.dylib; do
+            python3 tools/pacstrip.py --sign "$f"
+          done
+          cp -f Chlorophyll.bundle/libbgair.dylib libbgair.dylib
+          echo '=== scan after ==='
+          python3 tools/pacstrip.py --scan Chlorophyll.bundle/libbgair.dylib Chlorophyll.bundle/Chlorophyll Chlorophyll.bundle/libdrm.2.dylib
+          echo '=== signatures ==='
+          codesign -dv --verbose=2 Chlorophyll.bundle/libbgair.dylib 2>&1 | head -5 || true
+          rm -rf Chlorophyll.bundle/_CodeSignature
+          codesign -f -s - Chlorophyll.bundle 2>&1 | tail -3 || true
+          codesign -dv --verbose=2 Chlorophyll.bundle 2>&1 | head -5 || true
+          ls -la Chlorophyll.bundle
+
+      - name: Package and release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euxo pipefail
+          cd work
+          tar czf Chlorophyll-ios26-pac.tar.gz Chlorophyll.bundle libbgair.dylib
+          shasum -a 256 Chlorophyll-ios26-pac.tar.gz > Chlorophyll-ios26-pac.tar.gz.sha256
+          TAG="chloro-pac-${{ github.run_number }}"
+          gh release create "$TAG" Chlorophyll-ios26-pac.tar.gz Chlorophyll-ios26-pac.tar.gz.sha256 \
+            --repo "${{ github.repository }}" \
+            --title "$TAG" \
+            --notes "Chlorophyll.bundle pacstripped + ad-hoc signed for raphael (no ARMv8.3 PAuth)" || true
+          cat Chlorophyll-ios26-pac.tar.gz.sha256
