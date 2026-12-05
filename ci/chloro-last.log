@@ -1,9 +1,25 @@
-# chlorophyll build 47507594589 (failure)
+# chlorophyll build 47507997211 (failure)
 
 ## host.log
 ```
+APPLIED air-frontend
+APPLIED air-ir3
+APPLIED ir3-round-default
+APPLIED ir3-shift-split
+APPLIED ir3-ssbo-subdword
+APPLIED fd-bo-cache-keep
+APPLIED fd-bo-cache-skip-busy
+APPLIED fd-bo-new-purge-retry
+APPLIED fd6-fb-barrier-reorder
+APPLIED ir3-context-error-return
 error: patch failed: src/freedreno/ir3/ir3_disk_cache.c:5
 error: src/freedreno/ir3/ir3_disk_cache.c: patch does not apply
+SKIP_PATCH ir3-disk-cache-macho
+error: patch failed: src/freedreno/drm/freedreno_bo_cache.c:307
+error: src/freedreno/drm/freedreno_bo_cache.c: patch does not apply
+error: patch failed: src/gallium/drivers/freedreno/freedreno_screen.c:1162
+error: src/gallium/drivers/freedreno/freedreno_screen.c: patch does not apply
+SKIP_PATCH fd-screen-trim
 ```
 ## ios.log
 ```
