@@ -61,6 +61,46 @@ jobs:
           HDR
           printf 'cp /tmp/hakios/sweet_board.h bsd/dev/sweet_board.h\n' >> dxb/patches/26.0/zz-0005-hakios.sh
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
+          cat > dxb/patches/26.0/zz-0006-stubs.sh <<'EOS'
+          #!/bin/bash
+          set -euo pipefail
+          cat >> bsd/kern/bsd_init.c <<'EOF'
+
+          /* raphael wifi link stubs: the ath11k object is not built into this kernel yet */
+          int
+          lx_start(void)
+          {
+          	kprintf("hakios: ath11k object not built in; Wi-Fi data path disabled\n");
+          	return 0;
+          }
+
+          void
+          lx_stop(void)
+          {
+          }
+
+          int
+          lx_prepare(void)
+          {
+          	return 0;
+          }
+
+          int
+          lx_transmit(const unsigned char *frame, unsigned long length)
+          {
+          	return 22; /* EINVAL */
+          }
+
+          int
+          sweet_net_publish(const char *bsd_name, const char *prefix, unsigned unit,
+              const unsigned char *mac, const char *ip, const char *mask,
+              const char *router, const char *dns1, const char *dns2)
+          {
+          	return 0;
+          }
+          EOF
+          EOS
+          chmod +x dxb/patches/26.0/zz-0006-stubs.sh
 
       - name: Inject plain-arm64 link stubs
         run: |
