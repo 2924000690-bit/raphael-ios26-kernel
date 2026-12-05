@@ -1,0 +1,14 @@
+# chlorophyll build 47507147783 (failure)
+
+## host.log
+```
+fatal: gitfile does not point to a valid repository: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/work/mesa-air/mesa/.git
+```
+## ios.log
+```
+(none)
+```
+## plugin.log
+```
+(none)
+```
