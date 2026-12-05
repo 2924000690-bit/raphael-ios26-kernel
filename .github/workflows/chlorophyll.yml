@@ -38,6 +38,7 @@ jobs:
             https://github.com/ry-diffusion/Bergamota.git berg
           git -C berg submodule status | head -20
           ls -la berg/gpu/metal | head -40
+          git -C berg/gpu/metal/mesa log -1 --oneline || true
 
       - name: Cross file
         run: |
@@ -75,7 +76,7 @@ jobs:
           EOF
           cat "$GPU_METAL_WORK/ios-arm64e.cross"
 
-      - name: Patch signing step
+      - name: Patch upstream scripts
         run: |
           set -euxo pipefail
           python3 - <<'PY'
@@ -85,22 +86,30 @@ jobs:
           new = 'cp "$OUT/libdrm.2.arm64e.dylib" "$OUT/libdrm.2.dylib"; codesign -f -s - "$OUT/libdrm.2.dylib" || true'
           assert old in s, 'freedreno-sweet/build.sh changed'
           open(p, 'w').write(s.replace(old, new))
-          print('patched')
+
+          p = 'berg/gpu/metal/build-host.sh'
+          s = open(p).read()
+          old = 'git clone -q --shared "$EAGL_MESA" mesa'
+          new = 'cp -a "$EAGL_MESA" mesa'
+          assert old in s, 'build-host.sh changed'
+          open(p, 'w').write(s.replace(old, new))
+          print('patched both')
           PY
 
       - name: Build host tools
-        working-directory: berg/gpu/metal
         run: |
           set -euxo pipefail
-          ./build-host.sh
+          mkdir -p "$GPU_METAL_WORK"
+          cd berg/gpu/metal
+          ./build-host.sh 2>&1 | tee "$GPU_METAL_WORK/host.log"
 
       - name: Build libbgair for iOS
-        working-directory: berg/gpu/metal
         env:
           GPU_EAGL_CROSS: ${{ github.workspace }}/work/ios-arm64e.cross
         run: |
           set -euxo pipefail
-          ./build-ios.sh
+          cd berg/gpu/metal
+          ./build-ios.sh 2>&1 | tee "$GPU_METAL_WORK/ios.log"
 
       - name: Build Chlorophyll.bundle
         run: |
@@ -111,7 +120,7 @@ jobs:
           cp "$GPU_METAL_WORK/mesa-air/drm-ios/libdrm.2.dylib" "$OUT/"
           ls -la "$OUT"
           cd berg/gpu/metal
-          ./plugin/build.sh "$OUT"
+          ./plugin/build.sh "$OUT" 2>&1 | tee "$GPU_METAL_WORK/plugin.log"
           codesign -f -s - "$OUT/Chlorophyll.bundle/Chlorophyll" || true
           codesign -f -s - "$OUT/Chlorophyll.bundle/libbgair.dylib" || true
           codesign -f -s - "$OUT/Chlorophyll.bundle/libdrm.2.dylib" || true
@@ -127,6 +136,27 @@ jobs:
             work/out/Chlorophyll.bundle
             work/out/libbgair.dylib
           if-no-files-found: warn
+
+      - name: Record logs
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p ci
+          {
+            echo "# chlorophyll build ${{ github.run_id }} (${{ job.status }})"
+            echo
+            for f in host ios plugin; do
+              echo "## $f.log"
+              echo '```'
+              tail -120 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
+              echo '```'
+            done
+          } > ci/chloro-last.log
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add ci/chloro-last.log
+          git commit -m "ci: chlorophyll log of run ${{ github.run_id }}" || true
+          git push origin HEAD:main || true
 
       - name: Publish
         if: success()
