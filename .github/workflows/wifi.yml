@@ -56,7 +56,7 @@ jobs:
           static inline bool sweet_board_raphael(void) { return true; }
           #endif
           HDR
-          printf 'cp /tmp/hakios/sweet_board.h bsd/dev/sweet_board.h\n' >> /tmp/hakios/stage.sh
+          printf 'cp /tmp/hakios/sweet_board.h bsd/dev/sweet_board.h\n' >> dxb/patches/26.0/zz-0005-hakios.sh
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
 
       - name: Inject plain-arm64 link stubs
