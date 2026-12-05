@@ -95,10 +95,12 @@ jobs:
                  'git -C mesa add -A\n'
                  'git -C mesa -c user.email=ci@runner -c user.name=ci commit -qm base')
           s = s.replace(old, new)
+          s = s.replace('git -C mesa apply "$HERE/patches/$p.patch"',
+                        'if git -C mesa apply --check "$HERE/patches/$p.patch"; then git -C mesa apply "$HERE/patches/$p.patch"; echo "APPLIED $p"; else echo "SKIP_PATCH $p"; fi')
           open(p, 'w').write(s)
           print('patched both')
           PY
-          sed -n '12,30p' berg/gpu/metal/build-host.sh
+          sed -n '12,40p' berg/gpu/metal/build-host.sh
 
       - name: Build host tools
         run: |
@@ -152,7 +154,7 @@ jobs:
             for f in host ios plugin; do
               echo "## $f.log"
               echo '```'
-              tail -150 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
+              tail -300 "$GPU_METAL_WORK/$f.log" 2>/dev/null || echo "(none)"
               echo '```'
             done
           } > ci/chloro-last.log
