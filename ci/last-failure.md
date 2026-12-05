@@ -1,6 +1,6 @@
-# build failure 47465451150
+# build failure 47537934122
 
-sha: 53195d33ae200e5ada3a686c6606b17ee085a946
+sha: 55cf94a114aa81a94f0f0d4d38efe013a113297e
 
 ## compile errors
 ```
@@ -14,33 +14,12 @@ sha: 53195d33ae200e5ada3a686c6606b17ee085a946
 error: makedefs/MakeInc.def: patch does not apply
 [33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/remove_applefeatures_include.patch (already upstream, previously applied, or malformed): error: patch failed: osfmk/vm/vm_resident.c:61
 error: osfmk/vm/vm_resident.c: patch does not apply
-[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch (already upstream, previously applied, or malformed): error: patch failed: bsd/dev/sweet_a630.c:1593
-error: bsd/dev/sweet_a630.c: patch does not apply
-[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch
+[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0291-hakios-wifi-files.patch (already upstream, previously applied, or malformed): error: patch failed: bsd/conf/files:117
+error: bsd/conf/files: patch does not apply
+[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0291-hakios-wifi-files.patch
 ```
 ## build.log tail
 ```
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0240-beryllium-fb-scanout-gpu-blit.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0241-beryllium-fb-scanout-blit-async.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0242-beryllium-fb-backlight-follows-ios.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0243-beryllium-fb-backlight-service.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0244-beryllium-charger-sdp-typec-rp.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0245-beryllium-rtc-wall-clock.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0246-beryllium-fb-backlight-service-off.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0247-beryllium-fb-scanout-no-stale-frames.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0248-beryllium-charger-early-start.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0249-beryllium-fb-backlight-applearmbacklight.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0250-sweet-sandbox-skywalk-privileges.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0251-beryllium-gpu-scm-resume.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1000-sweet-xnu12377-link-fixes.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1001-sweet-wcomb-normal-noncacheable.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1002-sweet-log-sync-before-initproc-panic.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1003-sweet-log-refused-vm-protect.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1004-sweet-writable-shared-region.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1005-sweet-initproc-crash-report.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1006-sweet-slide-info-auth-pointers-without-ptrauth.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1007-sweet-amfi-lwcr-match.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1008-sweet-bootlog-keep.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1009-sweet-net-trace-bounds-safe.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1010-beryllium-touch-nvt-reset-first.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-1011-sweet-touch-display-integrated-event.patch
@@ -67,7 +46,28 @@ error: bsd/dev/sweet_a630.c: patch does not apply
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0001-sweet-surface-ios26-probe.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0002-sweet-ios26-dump.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0003-hfs-event-timing-alias.patch
-[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch (already upstream, previously applied, or malformed): error: patch failed: bsd/dev/sweet_a630.c:1593
-error: bsd/dev/sweet_a630.c: patch does not apply
-[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-gmem-wcomb-page-count.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-sweet-amfi-entity-unescape.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0260-raphael-board-keys-touch.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0261-raphael-gpu-a640.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0262-raphael-rtc-battery.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0263-raphael-fb-mdp-and-smmu-scan.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0264-raphael-fb-pace-stats.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0265-raphael-fb-mdp-late-probe.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0268-sweet-fb-gpu-scanout.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0269-sweet-fb-swapwait-nolatch.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0270-sweet-fb-scanout-perf-and-off.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0271-sweet-fb-swapwait-at-submit.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0275-scanout-retire-before-submit.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0276-raphael-dsi-files.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0277-scanout-counters.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0278-gpu-ib-address-report.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0279-gpu-drop-unfinished-frames.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0280-scanout-pin-live-iova.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0281-scanout-drain-gpu-before-present.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0282-shot-capture-latched-surface.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0283-scanout-present-one-frame-late.patch
+[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0284-raphael-brightness-selector.patch
+[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0291-hakios-wifi-files.patch (already upstream, previously applied, or malformed): error: patch failed: bsd/conf/files:117
+error: bsd/conf/files: patch does not apply
+[31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-raphael-0291-hakios-wifi-files.patch
 ```
