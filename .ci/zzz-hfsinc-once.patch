@@ -6,7 +6,7 @@ diff --git a/bsd/sweet_hfs/core/hfs.h b/bsd/sweet_hfs/core/hfs.h
  /* 0155: report which call site flags the volume corrupt (file:line, pid, reason) */
  #define hfs_mark_inconsistent(h, r) ({ \
 -	printf("SWEET HFSINC %s:%d pid %d reason %d\n", __FILE__, __LINE__, proc_selfpid(), (int)(r)); \
-+	if (0) printf("SWEET HFSINC %s:%d pid %d reason %d\n", __FILE__, __LINE__, proc_selfpid(), (int)(r)); \
++	if (0) printf("SWEETHFSOFF %s:%d pid %d reason %d\n", __FILE__, __LINE__, proc_selfpid(), (int)(r)); \
  	hfs_mark_inconsistent((h), (r)); \
  })
  #endif
