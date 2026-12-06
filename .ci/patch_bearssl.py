@@ -158,3 +158,5 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
         continue
     open(_p, "w").write(_s.replace(_old, _new, 1))
     print(f"ath10k_annotate: {_p} emits ::error:: lines")
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "htc_poll.py")).read())
