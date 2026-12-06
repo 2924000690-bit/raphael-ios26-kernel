@@ -80,9 +80,41 @@ jobs:
           cp "$RPS/0274-stage-raphael-dsi.sh" "$PDIR/zz-raphael-0274-stage.sh"
           # hakios WCN3990 Wi-Fi glue: sources + staging scripts
           cp "$RPS"/hakios.*.c "$RPS"/hakios.*.h "$PDIR/"
-          cp "$RPS/raphael_io80211_stub.cpp" "$PDIR/"
-          cp "$RPS/0292-stage-io80211-stub.sh" "$PDIR/zz-raphael-0292-stub.sh"
           cp "$RPS/0290-stage-hakios-wifi.sh" "$PDIR/zz-raphael-0290-hakios.sh"
+          cat > "$PDIR/raphael_wlan_publish.cpp" <<'EOS'
+          /*
+           * iOS 26: hand the hakios en0 ifnet to Bergamota's IO80211 publisher
+           * (iokit/Kernel/arm/SweetNetwork.cpp, patch 1100). wifid there matches
+           * properties, not class names, so this is all the bridge needs.
+           */
+          #include <sys/types.h>
+          #include <sys/systm.h>
+          #include <stdint.h>
+
+          extern "C" int sweet_net_publish_wlan(const char *bsd_name, const char *prefix,
+              unsigned unit, const uint8_t *mac);
+          extern "C" void hakios_io80211_stub_start(void);
+
+          static const uint8_t hakios_wlan_mac[6] = { 0xe0, 0xdc, 0xff, 0xda, 0xf8, 0xe7 };
+
+          extern "C" void
+          hakios_io80211_stub_start(void)
+          {
+          	int ok = sweet_net_publish_wlan("en0", "en", 0, hakios_wlan_mac);
+
+          	printf("hakios: IO80211Interface for en0 %s\n", ok ? "published" : "NOT published");
+          }
+          EOS
+          cat > "$PDIR/zz-raphael-0292-publish-wlan.sh" <<'EOS'
+          #!/bin/bash
+          set -euo pipefail
+          here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+          test -d iokit/Kernel/arm
+          test -f iokit/conf/files
+          install -m 0644 "$here/raphael_wlan_publish.cpp" iokit/Kernel/arm/RaphaelWlanPublish.cpp
+          grep -q 'RaphaelWlanPublish.cpp' iokit/conf/files || \
+          	echo 'iokit/Kernel/arm/RaphaelWlanPublish.cpp            optional iokitcpp' >> iokit/conf/files
+          EOS
           cat > "$PDIR/zz-raphael-0290-stubs.sh" <<'EOS'
           #!/bin/bash
           set -euo pipefail
@@ -115,7 +147,7 @@ jobs:
 
           EOF
           EOS
-          chmod +x "$PDIR/zz-raphael-0290-hakios.sh" "$PDIR/zz-raphael-0290-stubs.sh" "$PDIR/zz-raphael-0292-stub.sh"
+          chmod +x "$PDIR/zz-raphael-0290-hakios.sh" "$PDIR/zz-raphael-0290-stubs.sh" "$PDIR/zz-raphael-0292-publish-wlan.sh"
           cat > "$PDIR/zz-raphael-0291-register.sh" <<'EOS'
           #!/bin/bash
           set -euo pipefail
