@@ -2,13 +2,12 @@ import glob
 import os
 import shutil
 
-# Linux 7.0.14 ath10k/htc.c: ath10k_htc_connect_service() waits one HZ for the
-# CONNECT_SERVICE response and returns -ETIMEDOUT without looking at the copy
-# engines again.  The control-response completion is not interrupt-reliable on
-# this port (ath10k_htc_wait_target() needs its own poll-all-CEs workaround to
-# see the ready message), so the HTT connect response can sit in CE2 while the
-# driver gives up.  Patch mk-ath10k.py so htc.c is edited right after the Linux
-# source is extracted, before it is compiled.
+# Linux 7.0.14 ath10k: several waits rely on CE RX completions delivered as
+# interrupts.  On this port the only reliable way to see a control message is
+# to poll the copy engines (ath10k_htc_wait_target and the upstream
+# ath10k_wmi_wait_for_service_ready workaround already do that).  Patch
+# mk-ath10k.py so htc.c and wmi.c are edited right after the Linux source is
+# extracted, before it is compiled.
 _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     _s = _htc.read_text()
     _old = '\t\tath10k_err(ar, "Service connect timeout\\n");\n\t\treturn -ETIMEDOUT;\n'
@@ -28,6 +27,45 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
         print('htc_poll: patched', _htc)
     else:
         print('htc_poll: pattern missing in', _htc)
+
+    _wmi = linux / 'ath10k' / 'wmi.c'
+    _w = _wmi.read_text()
+    _wold = ('int ath10k_wmi_wait_for_unified_ready(struct ath10k *ar)\n{\n'
+             '\tunsigned long time_left;\n'
+             '\n'
+             '\ttime_left = wait_for_completion_timeout(&ar->wmi.unified_ready,\n'
+             '\t\t\t\t\t\tWMI_UNIFIED_READY_TIMEOUT_HZ);\n'
+             '\tif (!time_left)\n'
+             '\t\treturn -ETIMEDOUT;\n'
+             '\treturn 0;\n'
+             '}\n')
+    _wnew = ('int ath10k_wmi_wait_for_unified_ready(struct ath10k *ar)\n{\n'
+             '\tunsigned long time_left;\n'
+             '\tint _i;\n'
+             '\n'
+             '\ttime_left = wait_for_completion_timeout(&ar->wmi.unified_ready,\n'
+             '\t\t\t\t\t\tWMI_UNIFIED_READY_TIMEOUT_HZ);\n'
+             '\tif (!time_left) {\n'
+             '\t\tint _ce;\n'
+             '\t\tath10k_warn(ar, "failed to receive unified ready completion, polling..\\n");\n'
+             '\t\tfor (_i = 0; _i < 30 && !time_left; _i++) {\n'
+             '\t\t\tfor (_ce = 0; _ce < CE_COUNT; _ce++)\n'
+             '\t\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
+             '\t\t\ttime_left = wait_for_completion_timeout(&ar->wmi.unified_ready, HZ / 10);\n'
+             '\t\t}\n'
+             '\t\tif (!time_left) {\n'
+             '\t\t\tath10k_warn(ar, "unified ready polling timed out\\n");\n'
+             '\t\t\treturn -ETIMEDOUT;\n'
+             '\t\t}\n'
+             '\t\tath10k_warn(ar, "unified ready received after polling\\n");\n'
+             '\t}\n'
+             '\treturn 0;\n'
+             '}\n')
+    if _wold in _w:
+        _wmi.write_text(_w.replace(_wold, _wnew, 1))
+        print('htc_poll: wmi patched', _wmi)
+    else:
+        print('htc_poll: wmi pattern missing')
 '''
 
 for _root in sorted(glob.glob('/tmp/src/UniXNU-raphael-*')):
