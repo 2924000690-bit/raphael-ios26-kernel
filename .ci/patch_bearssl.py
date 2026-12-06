@@ -130,15 +130,42 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
     open(_h, "w").write(_s)
     print(f"ath10k_debug: {_h} mask=0xffffffff")
 
+# --- ath10k: surface compiler errors as check-run annotations ----------------
+# The Actions log needs a token to read; check-run annotations do not.  The
+# mk-ath10k driver already saves each failing compiler output to <obj>.err and
+# raises with it, so only the top-level handler has to turn those lines into
+# ::error:: workflow commands (at most 10 annotations are kept).
+for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
+    _p = os.path.join(_root, "tools/mk-ath10k.py")
+    if not os.path.exists(_p):
+        continue
+    _s = open(_p).read()
+    if "::error::" in _s:
+        print(f"ath10k_annotate: {_p} already patched")
+        continue
+    _old = "if __name__ == '__main__':\n    main()\n"
+    _new = ("def _diag_main():\n"
+            "    try:\n"
+            "        main()\n"
+            "    except Exception as e:\n"
+            "        for line in str(e).splitlines():\n"
+            "            if 'error:' in line or 'Error' in line:\n"
+            "                print('::error::' + line[:900])\n"
+            "        raise\n\n"
+            "if __name__ == '__main__':\n    _diag_main()\n")
+    if _old not in _s:
+        print(f"ath10k_annotate: {_p} main guard not found")
+        continue
+    open(_p, "w").write(_s.replace(_old, _new, 1))
+    print(f"ath10k_annotate: {_p} emits ::error:: lines")
+
 # --- ath10k: read CE0 as soon as the HTT connect is queued -------------------
 # Sampling on a timer was useless: we could not tell boot time from loop time,
 # and reading the CE block before it is clocked killed the kernel with an
 # SError.  Poll the driver's own write_index instead; when the HTC connect
 # lands in CE0 it turns 1, which also proves the radio and its CE are up.  Then
 # read the CE registers once and twice more, to see whether the target moved
-# the source-ring read index at all.  Offsets are the generic ath10k copy
-# engine map inside a CE block: 0x0/0x4 src base low/high, 0x8 src write
-# index, 0xc src read index (hw_ce_regs on 6.6 is an addr-map, not an offset).
+# the source-ring read index at all.
 for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
     _h = os.path.join(_root, "wifi/lx/ath10k/host.c")
     if not os.path.exists(_h):
@@ -174,20 +201,20 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
         "\t\t\tif (!seen && ms < 14000 && p0 && p0->src_ring && p0->src_ring->write_index) {\n"
         "\t\t\t\tseen = 1;\n"
         "\t\t\t\tlx_tell(\"DIAG: CE0 queued at %u ms, ring wr=%u\n\", ms, p0->src_ring->write_index);\n"
-        "\t\t\t\tif (ce0) {\n"
+        "\t\t\t\tif (ce0 && ar->hw_ce_regs) {\n"
         "\t\t\t\t\tlx_tell(\"DIAG: CE0 regs base=%#x:%#x wr=%u rri=%u\n\",\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x4),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x0),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x8),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0xc));\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_hi),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_lo),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
         "\t\t\t\t\tlx_pause_ms(300);\n"
         "\t\t\t\t\tlx_tell(\"DIAG: CE0 +300ms wr=%u rri=%u\n\",\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x8),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0xc));\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
         "\t\t\t\t\tlx_pause_ms(1500);\n"
         "\t\t\t\t\tlx_tell(\"DIAG: CE0 +1.8s wr=%u rri=%u\n\",\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x8),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0xc));\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
         "\t\t\t\t}\n"
         "\t\t\t}\n"
         "\t\t\tlx_pause_ms(1);\n"
