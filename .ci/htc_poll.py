@@ -14,7 +14,7 @@ import os
 # new patch has to go to wifi/lx/patches to be picked up.
 _patch = r'''--- a/ath10k/htc.c
 +++ b/ath10k/htc.c
-@@ -1084,9 +1084,20 @@
+@@ -1084,9 +1084,18 @@
  	/* wait for response */
  	time_left = wait_for_completion_timeout(&htc->ctl_resp,
  						ATH10K_HTC_CONN_SVC_TIMEOUT_HZ);
