@@ -130,18 +130,19 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
     open(_h, "w").write(_s)
     print(f"ath10k_debug: {_h} mask=0xffffffff")
 
-# --- ath10k: report the CE rings without touching the CE registers ----------
-# The first attempt read CE0's registers right after host_register() and the
-# device died with SWEET EARLY PANIC: Unhandled implementation specific error
-# before the radio was up.  Read only the driver's own ring structures here:
-# ce_space is the IOVA handed to the device (must be 0xa0000000+offset), and
-# hw_index is the target's read pointer as cached by the CE completion path.
+# --- ath10k: read CE0 as soon as the HTT connect is queued -------------------
+# Sampling on a timer was useless: we could not tell boot time from loop time,
+# and reading the CE block before it is clocked killed the kernel with an
+# SError.  Poll the driver's own write_index instead; when the HTC connect
+# lands in CE0 it turns 1, which also proves the radio and its CE are up.  Then
+# read the CE registers once and twice more, to see whether the target moved
+# the source-ring read index at all.
 for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
     _h = os.path.join(_root, "wifi/lx/ath10k/host.c")
     if not os.path.exists(_h):
         continue
     _s = open(_h).read()
-    if "DIAG: CE rings" in _s:
+    if "DIAG: CE0 queued" in _s:
         print(f"ath10k_ce_diag: {_h} already patched")
         continue
     _anchor = ("\tstruct ath10k *ar = platform_get_drvdata(&phone);\n"
@@ -153,36 +154,44 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
         "\t{\n"
         "\t\tstruct ath10k_snoc *ar_snoc = ath10k_snoc_priv(ar);\n"
         "\t\tstruct ath10k_ce_pipe *p0 = ar_snoc->pipe_info[0].ce_hdl;\n"
-        "\t\tstruct ath10k_ce_pipe *p2 = ar_snoc->pipe_info[2].ce_hdl;\n"
+        "\t\tu32 ce0 = ar->regs ? ar->regs->ce0_base_address : 0;\n"
+        "\t\tbool seen = false;\n"
         "\n"
-        "\t\tlx_tell(\"DIAG: CE rings: msa paddr=%#llx size=%#llx; ce_count=%u tgt_cfg=%u mem_pa=%#llx\\n\",\n"
+        "\t\tlx_tell(\"DIAG: CE rings: msa paddr=%#llx size=%#llx; ce_count=%u tgt_cfg=%u mem_pa=%#llx\n\",\n"
         "\t\t    (unsigned long long)ar->msa.paddr, (unsigned long long)ar->msa.mem_size,\n"
         "\t\t    ar->hw_values ? ar->hw_values->ce_count : 0,\n"
         "\t\t    ar->hw_values ? ar->hw_values->num_target_ce_config_wlan : 0,\n"
         "\t\t    (unsigned long long)ar_snoc->mem_pa);\n"
         "\t\tif (p0 && p0->src_ring)\n"
-        "\t\t\tlx_tell(\"DIAG: CE0 src ce=%#llx n=%u wr=%u hw=%u sw=%u\\n\",\n"
+        "\t\t\tlx_tell(\"DIAG: CE0 src ce=%#llx n=%u\n\",\n"
         "\t\t\t    (unsigned long long)p0->src_ring->base_addr_ce_space,\n"
-        "\t\t\t    p0->src_ring->nentries, p0->src_ring->write_index,\n"
-        "\t\t\t    p0->src_ring->hw_index, p0->src_ring->sw_index);\n"
-        "\t\tif (p2 && p2->dest_ring)\n"
-        "\t\t\tlx_tell(\"DIAG: CE2 dst ce=%#llx n=%u wr=%u hw=%u sw=%u\\n\",\n"
-        "\t\t\t    (unsigned long long)p2->dest_ring->base_addr_ce_space,\n"
-        "\t\t\t    p2->dest_ring->nentries, p2->dest_ring->write_index,\n"
-        "\t\t\t    p2->dest_ring->hw_index, p2->dest_ring->sw_index);\n"
+        "\t\t\t    p0->src_ring->nentries);\n"
         "\t\tfor (unsigned ms = 0; ms < 20000; ms++) {\n"
         "\t\t\tif (test_bit(ATH10K_SNOC_FLAG_REGISTERED, &ar_snoc->flags))\n"
         "\t\t\t\tbreak;\n"
+        "\t\t\tif (!seen && ms < 14000 && p0 && p0->src_ring && p0->src_ring->write_index) {\n"
+        "\t\t\t\tseen = true;\n"
+        "\t\t\t\tlx_tell(\"DIAG: CE0 queued at %u ms, ring wr=%u\n\", ms, p0->src_ring->write_index);\n"
+        "\t\t\t\tif (ce0 && ar->hw_ce_regs) {\n"
+        "\t\t\t\t\tlx_tell(\"DIAG: CE0 regs base=%#x:%#x wr=%u rri=%u\n\",\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_hi),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_lo),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t\t\t\tlx_pause_ms(300);\n"
+        "\t\t\t\t\tlx_tell(\"DIAG: CE0 +300ms wr=%u rri=%u\n\",\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t\t\t\tlx_pause_ms(1500);\n"
+        "\t\t\t\t\tlx_tell(\"DIAG: CE0 +1.8s wr=%u rri=%u\n\",\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t\t\t}\n"
+        "\t\t\t}\n"
         "\t\t\tlx_pause_ms(1);\n"
         "\t\t}\n"
-        "\t\tif (p0 && p0->src_ring)\n"
-        "\t\t\tlx_tell(\"DIAG: CE0 final wr=%u hw=%u sw=%u\\n\",\n"
-        "\t\t\t    p0->src_ring->write_index, p0->src_ring->hw_index, p0->src_ring->sw_index);\n"
-        "\t\tif (p2 && p2->dest_ring)\n"
-        "\t\t\tlx_tell(\"DIAG: CE2 final wr=%u hw=%u sw=%u\\n\",\n"
-        "\t\t\t    p2->dest_ring->write_index, p2->dest_ring->hw_index, p2->dest_ring->sw_index);\n"
         "\t}\n"
     )
     _s = _s.replace(_anchor, _diag, 1)
     open(_h, "w").write(_s)
-    print(f"ath10k_ce_diag: {_h} reports ring structs")
+    print(f"ath10k_ce_diag: {_h} watches CE0 on queue")
