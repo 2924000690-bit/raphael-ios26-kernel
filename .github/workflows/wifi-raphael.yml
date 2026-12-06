@@ -118,7 +118,7 @@ jobs:
           cat > "$PDIR/zz-raphael-0290-stubs.sh" <<'EOS'
           #!/bin/bash
           set -euo pipefail
-          # weak: the real ath10k object (0292 KERNEL_EXTRA_OBJECTS) overrides these.
+          # weak: the real ath10k object (0244 KERNEL_EXTRA_OBJECTS) overrides these.
           # They exist so a build without the object still links.
           cat >> bsd/kern/bsd_init.c <<'EOF'
 
@@ -223,6 +223,23 @@ jobs:
           chmod +x xnu-deps/host/bin/ld64 xnu-deps/host/bin/nm
           mkdir -p "$RUNNER_TEMP/theos/sdks"
           ln -sfn "$(xcrun -sdk macosx --show-sdk-path)" "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
+          # Xcode 26's clang refuses __typeof__ on a __counted_by flexible array member,
+          # and linuxkpi's kzalloc_flex() takes typeof() of exactly that in ath10k's ce.c.
+          # The attribute is only an annotation, so switch it off in the extracted tree.
+          python3 - <<'PY'
+          p = 'tools/mk-ath10k.py'
+          s = open(p).read()
+          anchor = "    s, gen = f / 'sys', B / 'gen'\n"
+          fix = anchor + '''    ch = s / 'compat/linuxkpi/common/include/linux/compiler.h'
+              if ch.exists():
+                  t = ch.read_text()
+                  if '#if __has_attribute(__counted_by__)' in t:
+                      ch.write_text(t.replace('#if __has_attribute(__counted_by__)', '#if 0', 1))
+          '''.replace('              ', '    ')
+          if 'counted_by' not in s:
+              assert anchor in s
+              open(p, 'w').write(s.replace(anchor, fix, 1))
+          PY
           ATH10K_TARGET=arm64-apple-macos26.0 THEOS="$RUNNER_TEMP/theos" python3 tools/mk-ath10k.py
           ls -l xnu-deps/build/ath10k/out/ath10k.o
           echo "ATH10K_OBJ=$RAPH/xnu-deps/build/ath10k/out/ath10k.o" >> "$GITHUB_ENV"
