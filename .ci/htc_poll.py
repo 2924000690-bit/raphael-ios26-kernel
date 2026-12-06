@@ -8,6 +8,10 @@ import os
 # own poll-all-CEs workaround to see the ready message), so the HTT connect
 # response can sit in CE2 while the driver gives up.  Mirror the wait_target
 # workaround: poll every CE once and wait a second time.
+#
+# mk-ath10k.py applies W/patches/*.patch automatically (W = wifi/lx); the
+# icnss patch lives in wifi/lx/ath10k/patches and is passed explicitly, so the
+# new patch has to go to wifi/lx/patches to be picked up.
 _patch = r'''--- a/ath10k/htc.c
 +++ b/ath10k/htc.c
 @@ -1084,9 +1084,20 @@
@@ -34,9 +38,10 @@ _patch = r'''--- a/ath10k/htc.c
 '''
 
 for _root in sorted(glob.glob('/tmp/src/UniXNU-raphael-*')):
-    _w = os.path.join(_root, 'wifi/lx/ath10k/patches')
-    if not os.path.isdir(_w):
+    _w = os.path.join(_root, 'wifi/lx/patches')
+    if not os.path.isdir(os.path.join(_root, 'wifi/lx')):
         continue
+    os.makedirs(_w, exist_ok=True)
     _p = os.path.join(_w, 'zz-htc-poll.patch')
     open(_p, 'w').write(_patch)
     print('htc_poll:', _p)
