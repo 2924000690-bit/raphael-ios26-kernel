@@ -17,7 +17,7 @@ on:
       - ".ci/**"
 
 concurrency:
-  group: xnu-ios26-raphael-${{ github.ref }}
+  group: xnu-ios26-raphael-base-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
