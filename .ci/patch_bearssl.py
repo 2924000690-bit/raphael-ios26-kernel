@@ -136,7 +136,9 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
 # SError.  Poll the driver's own write_index instead; when the HTC connect
 # lands in CE0 it turns 1, which also proves the radio and its CE are up.  Then
 # read the CE registers once and twice more, to see whether the target moved
-# the source-ring read index at all.
+# the source-ring read index at all.  Offsets are the generic ath10k copy
+# engine map inside a CE block: 0x0/0x4 src base low/high, 0x8 src write
+# index, 0xc src read index (hw_ce_regs on 6.6 is an addr-map, not an offset).
 for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
     _h = os.path.join(_root, "wifi/lx/ath10k/host.c")
     if not os.path.exists(_h):
@@ -155,7 +157,7 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
         "\t\tstruct ath10k_snoc *ar_snoc = ath10k_snoc_priv(ar);\n"
         "\t\tstruct ath10k_ce_pipe *p0 = ar_snoc->pipe_info[0].ce_hdl;\n"
         "\t\tu32 ce0 = ar->regs ? ar->regs->ce0_base_address : 0;\n"
-        "\t\tbool seen = false;\n"
+        "\t\tint seen = 0;\n"
         "\n"
         "\t\tlx_tell(\"DIAG: CE rings: msa paddr=%#llx size=%#llx; ce_count=%u tgt_cfg=%u mem_pa=%#llx\n\",\n"
         "\t\t    (unsigned long long)ar->msa.paddr, (unsigned long long)ar->msa.mem_size,\n"
@@ -170,22 +172,22 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
         "\t\t\tif (test_bit(ATH10K_SNOC_FLAG_REGISTERED, &ar_snoc->flags))\n"
         "\t\t\t\tbreak;\n"
         "\t\t\tif (!seen && ms < 14000 && p0 && p0->src_ring && p0->src_ring->write_index) {\n"
-        "\t\t\t\tseen = true;\n"
+        "\t\t\t\tseen = 1;\n"
         "\t\t\t\tlx_tell(\"DIAG: CE0 queued at %u ms, ring wr=%u\n\", ms, p0->src_ring->write_index);\n"
-        "\t\t\t\tif (ce0 && ar->hw_ce_regs) {\n"
+        "\t\t\t\tif (ce0) {\n"
         "\t\t\t\t\tlx_tell(\"DIAG: CE0 regs base=%#x:%#x wr=%u rri=%u\n\",\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_hi),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_lo),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x4),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x0),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x8),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0xc));\n"
         "\t\t\t\t\tlx_pause_ms(300);\n"
         "\t\t\t\t\tlx_tell(\"DIAG: CE0 +300ms wr=%u rri=%u\n\",\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x8),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0xc));\n"
         "\t\t\t\t\tlx_pause_ms(1500);\n"
         "\t\t\t\t\tlx_tell(\"DIAG: CE0 +1.8s wr=%u rri=%u\n\",\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
-        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0x8),\n"
+        "\t\t\t\t\t    ar->hif.ops->read32(ar, ce0 + 0xc));\n"
         "\t\t\t\t}\n"
         "\t\t\t}\n"
         "\t\t\tlx_pause_ms(1);\n"
