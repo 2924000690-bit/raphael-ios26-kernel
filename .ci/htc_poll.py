@@ -1,5 +1,6 @@
 import glob
 import os
+import shutil
 
 # Linux 7.0.14 ath10k/htc.c: ath10k_htc_connect_service() waits one HZ for the
 # CONNECT_SERVICE response and returns -ETIMEDOUT without looking at the copy
@@ -44,27 +45,14 @@ for _root in sorted(glob.glob('/tmp/src/UniXNU-raphael-*')):
     open(_mk, 'w').write(_s)
 
 # Bergamota 0155 turns hfs_mark_inconsistent() into a printf macro.  The kernel
-# log is stored on the same HFS volume, so a single inconsistency makes the log
-# write re-enter HFS, flag it again and print again until the 4 MB ring is full
-# of SWEET HFSINC lines (observed: 1494 -> 9897 -> 17275 per boot, no ath10k
-# lines left).  Disable that print after the staging script has rewritten hfs.h.
-_hfsinc = r'''#!/bin/bash
-set -euo pipefail
-python3 - <<'PY'
-from pathlib import Path
-p = Path('bsd/sweet_hfs/core/hfs.h')
-s = p.read_text()
-old = 'printf("SWEET HFSINC'
-new = 'if (0) printf("SWEET HFSINC'
-assert s.count(old) == 1, s.count(old)
-p.write_text(s.replace(old, new, 1))
-print('hfsinc print disabled (log recursion break)')
-PY
-'''
-
+# log lives on the same HFS volume, so every flag re-enters HFS through the log
+# write and prints again: 1494 -> 9897 -> 17275 lines per boot until the 4 MB
+# ring holds nothing but SWEET HFSINC (no ath10k lines left).  Drop the print;
+# dxb applies *.patch after *.sh, so zzz- sorts past zz-bergamota-0155.
+_src = os.path.abspath('.ci/zzz-hfsinc-once.patch')
 _pdir = os.path.abspath('dxb/patches/26.0')
-_p = os.path.join(_pdir, 'zzz-hfsinc-once.sh')
-if os.path.isdir(_pdir):
-    open(_p, 'w').write(_hfsinc)
-    os.chmod(_p, 0o755)
-    print('htc_poll: wrote', _p)
+if os.path.isdir(_pdir) and os.path.exists(_src):
+    shutil.copyfile(_src, os.path.join(_pdir, 'zzz-hfsinc-once.patch'))
+    print('htc_poll: staged hfsinc patch')
+else:
+    print('htc_poll: hfsinc patch not staged', _src, _pdir)
