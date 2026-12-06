@@ -1,0 +1,36 @@
+name: strip-ce-watch
+
+on:
+  push:
+    paths:
+      - ".ci/strip_marker"
+
+permissions:
+  contents: write
+
+jobs:
+  strip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Drop the broken CE0 watch block
+        run: |
+          python3 - <<'PY'
+          p = '.ci/patch_bearssl.py'
+          s = open(p).read()
+          i = s.find('# --- ath10k: read CE0 as soon as the HTT connect is queued')
+          if i >= 0:
+              open(p, 'w').write(s[:i].rstrip() + '\n')
+              print('truncated at', i)
+          else:
+              print('marker not found')
+          PY
+
+      - name: Commit the cleanup
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add .ci/patch_bearssl.py
+          git commit -m "ci: drop the broken CE0 watch" || true
+          git push
