@@ -17,7 +17,7 @@ on:
       - ".ci/**"
 
 concurrency:
-  group: xnu-ios26-raphael-${{ github.ref }}
+  group: xnu-ios26-raphael-wifi-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -35,7 +35,7 @@ env:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -118,28 +118,29 @@ jobs:
           cat > "$PDIR/zz-raphael-0290-stubs.sh" <<'EOS'
           #!/bin/bash
           set -euo pipefail
-          # the ath11k object (lx_*) and SweetNetwork publisher are not built in yet
+          # weak: the real ath10k object (0292 KERNEL_EXTRA_OBJECTS) overrides these.
+          # They exist so a build without the object still links.
           cat >> bsd/kern/bsd_init.c <<'EOF'
 
-          int
+          __attribute__((weak)) int
           lx_start(void)
           {
-          	kprintf("hakios: ath11k object not built in; Wi-Fi data path disabled\n");
+          	kprintf("hakios: weak lx_start (no ath10k object); Wi-Fi data path disabled\n");
           	return 0;
           }
 
-          void
+          __attribute__((weak)) void
           lx_stop(void)
           {
           }
 
-          int
+          __attribute__((weak)) int
           lx_prepare(void)
           {
           	return 0;
           }
 
-          int
+          __attribute__((weak)) int
           lx_transmit(const unsigned char *frame, unsigned long length)
           {
           	return 22;
@@ -208,15 +209,34 @@ jobs:
           xcodebuild -version
           xcrun --find iig
 
+      # Stage B: the Wi-Fi driver object. Built outside xnu because it needs Linux 7.0.14's
+      # ath10k, FreeBSD 15.1's LinuxKPI and the SDK's cctools; 0292 links KERNEL_EXTRA_OBJECTS.
+      - name: Build the Wi-Fi driver object (ath10k.o)
+        run: |
+          set -euo pipefail
+          RAPH=$(ls -d /tmp/src/UniXNU-raphael-*)
+          brew install ripgrep || true
+          cd "$RAPH"
+          mkdir -p xnu-deps/host/bin
+          printf '#!/bin/sh\nexec "%s" "$@"\n' "$(xcrun -f ld)" > xnu-deps/host/bin/ld64
+          printf '#!/bin/sh\nexec "%s" "$@"\n' "$(xcrun -f nm)" > xnu-deps/host/bin/nm
+          chmod +x xnu-deps/host/bin/ld64 xnu-deps/host/bin/nm
+          mkdir -p "$RUNNER_TEMP/theos/sdks"
+          ln -sfn "$(xcrun -sdk macosx --show-sdk-path)" "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
+          ATH10K_TARGET=arm64-apple-macos26.0 THEOS="$RUNNER_TEMP/theos" python3 tools/mk-ath10k.py
+          ls -l xnu-deps/build/ath10k/out/ath10k.o
+          echo "ATH10K_OBJ=$RAPH/xnu-deps/build/ath10k/out/ath10k.o" >> "$GITHUB_ENV"
+
       - name: Build
         working-directory: dxb
         env:
           MAKEFLAGS: ${{ inputs.keep_going == 'false' && '' || '-k' }}
+          KERNEL_EXTRA_OBJECTS: ${{ env.ATH10K_OBJ }}
         run: |
           set +e
           bash build.sh > build.log 2>&1
           rc=$?
-          grep -aE "error:|our patch does not apply|Applying patch|Skipping patch|bearssl:" build.log | grep -v warning | head -200
+          grep -aE "error:|our patch does not apply|Applying patch|Skipping patch|bearssl:|KERNEL_EXTRA_OBJECTS" build.log | grep -v warning | head -200
           tail -30 build.log
           exit $rc
 
@@ -290,7 +310,6 @@ jobs:
           gh release create "$TAG" out/kernel.* --repo "$GITHUB_REPOSITORY" \
             --title "$TAG" \
             --notes "kernel from run ${{ github.run_id }} (${{ github.sha }})" || true
-          # an anonymously fetchable copy: branch dist, folder ci-kernel
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout -B dist
