@@ -6,14 +6,14 @@ on:
     paths:
       - ".github/workflows/publish-kernel.yml"
   workflow_run:
-    workflows: ["xnu-ios26-raphael"]
+    workflows: ["xnu-ios26-raphael", "xnu-ios26-raphael-wifi"]
     types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
         description: actions run id that produced xnu-kernel
         required: true
-        default: "47346376091"
+        default: "47605439867"
 
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
-      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '47346376091' }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '47605439867' }}
     steps:
       - uses: actions/checkout@v4
 
