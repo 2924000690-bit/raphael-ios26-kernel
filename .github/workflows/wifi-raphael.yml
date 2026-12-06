@@ -244,6 +244,7 @@ jobs:
           path: out/
           if-no-files-found: warn
 
+      # 失败也能看：把错误摘要提交回仓库，外部可匿名读
       - name: Record failure
         if: failure()
         run: |
@@ -277,6 +278,7 @@ jobs:
           git commit -m "ci: record failure of run ${{ github.run_id }}" || true
           git push origin HEAD:main || true
 
+      # 成功就把内核发成 release，公开仓库的 release 资源无需登录即可下载
       - name: Publish kernel
         if: success()
         env:
@@ -285,7 +287,17 @@ jobs:
           set -euo pipefail
           ls -la out
           TAG="ci-$(echo ${{ github.sha }} | cut -c1-7)-${{ github.run_number }}"
-          gh release create "$TAG" out/kernel.* \
+          gh release create "$TAG" out/kernel.* --repo "$GITHUB_REPOSITORY" \
             --title "$TAG" \
             --notes "kernel from run ${{ github.run_id }} (${{ github.sha }})" || true
-          echo "release tag: $TAG"
+          # an anonymously fetchable copy: branch dist, folder ci-kernel
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -B dist
+          rm -rf ci-kernel && mkdir -p ci-kernel
+          cp out/kernel.* ci-kernel/
+          (cd ci-kernel && shasum -a 256 kernel.* > SHA256SUMS)
+          echo "$TAG" > ci-kernel/TAG
+          git add -f ci-kernel
+          git commit -m "kernel $TAG" || true
+          git push -f origin dist
