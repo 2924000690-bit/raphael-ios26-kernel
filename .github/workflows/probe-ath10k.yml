@@ -17,35 +17,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Get the raphael tree
-        run: |
-          set -euo pipefail
-          curl -sSL -o /tmp/raph.tgz "https://codeload.github.com/Gsjsjzhznsz/UniXNU-raphael-iOS18-K20Pro/tar.gz/refs/heads/main"
-          mkdir -p /tmp/src && tar xzf /tmp/raph.tgz -C /tmp/src
-          ls -d /tmp/src/UniXNU-raphael-*
-          echo "RAPH=$(ls -d /tmp/src/UniXNU-raphael-*)" >> "$GITHUB_ENV"
-
-      - name: Build ath10k.o
+      - name: Probe ath10k object build (everything teed)
         run: |
           set -uo pipefail
+          : > /tmp/probe.log
+          exec > >(tee -a /tmp/probe.log) 2>&1
+          set -x
+          echo "PWD=$PWD RUNNER_TEMP=${RUNNER_TEMP:-unset}"
+          curl -sSL -o /tmp/raph.tgz "https://codeload.github.com/Gsjsjzhznsz/UniXNU-raphael-iOS18-K20Pro/tar.gz/refs/heads/main"
+          echo "curl rc=$?"
+          ls -l /tmp/raph.tgz
+          mkdir -p /tmp/src && tar xzf /tmp/raph.tgz -C /tmp/src
+          echo "tar rc=$?"
+          ls -d /tmp/src/UniXNU-raphael-*
+          RAPH=$(ls -d /tmp/src/UniXNU-raphael-* | head -1)
+          echo "RAPH=$RAPH"
           brew install ripgrep || true
           cd "$RAPH"
+          echo "cd rc=$? PWD=$PWD"
           mkdir -p xnu-deps/host/bin
           printf '#!/bin/sh\nexec "%s" "$@"\n' "$(xcrun -f ld)" > xnu-deps/host/bin/ld64
           printf '#!/bin/sh\nexec "%s" "$@"\n' "$(xcrun -f nm)" > xnu-deps/host/bin/nm
           chmod +x xnu-deps/host/bin/ld64 xnu-deps/host/bin/nm
           mkdir -p "$RUNNER_TEMP/theos/sdks"
           ln -sfn "$(xcrun -sdk macosx --show-sdk-path)" "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
-          set -x
-          ATH10K_TARGET=arm64-apple-macos26.0 THEOS="$RUNNER_TEMP/theos" python3 tools/mk-ath10k.py > /tmp/ath10k.log 2>&1
-          rc=$?
-          set +x
-          echo "rc=$rc"
-          tail -60 /tmp/ath10k.log
-          echo "rc=$rc" > "$GITHUB_WORKSPACE/ath10k-rc.txt"
-          tail -120 /tmp/ath10k.log > "$GITHUB_WORKSPACE/ath10k-tail.txt"
+          ATH10K_TARGET=arm64-apple-macos26.0 THEOS="$RUNNER_TEMP/theos" python3 tools/mk-ath10k.py
+          echo "mk-ath10k rc=$?"
           ls -l xnu-deps/build/ath10k/out/ 2>/dev/null | head
-          exit $rc
 
       - name: Commit the log so it can be read anonymously
         if: always()
@@ -55,10 +53,8 @@ jobs:
           {
             echo "# ath10k probe ${{ github.run_id }}"
             echo
-            echo "rc: $(cat ath10k-rc.txt 2>/dev/null || echo unknown)"
-            echo
             echo '```'
-            cat ath10k-tail.txt 2>/dev/null || echo '(no log)'
+            tail -200 /tmp/probe.log 2>/dev/null || echo '(no log)'
             echo '```'
           } > ci/ath10k-fail.md
           git config user.name "ci-bot"
