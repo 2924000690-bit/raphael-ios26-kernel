@@ -79,9 +79,8 @@ jobs:
           cp "$RPS/0268-stage-sweet-scanout.sh" "$PDIR/zz-raphael-0268-stage.sh"
           cp "$RPS/0274-stage-raphael-dsi.sh" "$PDIR/zz-raphael-0274-stage.sh"
           # hakios WCN3990 Wi-Fi glue: sources + staging scripts
-          cp "$RPS"/hakios.*.c "$RPS"/hakios.*.h "$RPS/raphael_io80211_stub.cpp" "$PDIR/"
+          cp "$RPS"/hakios.*.c "$RPS"/hakios.*.h "$PDIR/"
           cp "$RPS/0290-stage-hakios-wifi.sh" "$PDIR/zz-raphael-0290-hakios.sh"
-          cp "$RPS/0292-stage-io80211-stub.sh" "$PDIR/zz-raphael-0292-stub.sh"
           cat > "$PDIR/zz-raphael-0290-stubs.sh" <<'EOS'
           #!/bin/bash
           set -euo pipefail
@@ -112,16 +111,9 @@ jobs:
           	return 22;
           }
 
-          int
-          sweet_net_publish(const char *bsd_name, const char *prefix, unsigned unit,
-              const unsigned char *mac, const char *ip, const char *mask,
-              const char *router, const char *dns1, const char *dns2)
-          {
-          	return 0;
-          }
           EOF
           EOS
-          chmod +x "$PDIR/zz-raphael-0290-hakios.sh" "$PDIR/zz-raphael-0292-stub.sh" "$PDIR/zz-raphael-0290-stubs.sh"
+          chmod +x "$PDIR/zz-raphael-0290-hakios.sh" "$PDIR/zz-raphael-0290-stubs.sh"
           cat > "$PDIR/zz-raphael-0291-register.sh" <<'EOS'
           #!/bin/bash
           set -euo pipefail
