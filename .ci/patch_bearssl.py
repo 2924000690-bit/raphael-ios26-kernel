@@ -52,60 +52,80 @@ text = open(path).read()
 
 if "bearssl-0.6.tar.gz" in text:
     print(f"patch_bearssl: {path} already fetches the release tarball")
-    sys.exit(0)
+else:
+    anchor = "\n".join([
+        'bearssl_tmp=$(mktemp -d)',
+        'trap \'rm -rf "$bearssl_tmp"\' EXIT',
+        'git init -q "$bearssl_tmp"',
+        'git -C "$bearssl_tmp" fetch -q --depth 1 \\',
+        '    https://www.bearssl.org/git/BearSSL "$bearssl_sha"',
+        'git -C "$bearssl_tmp" checkout -q FETCH_HEAD',
+        '[[ "$(git -C "$bearssl_tmp" rev-parse HEAD)" == "$bearssl_sha" ]]',
+        "python3 - \"$bearssl_tmp\" <<'PY'",
+    ])
 
-anchor = "\n".join([
-    'bearssl_tmp=$(mktemp -d)',
-    'trap \'rm -rf "$bearssl_tmp"\' EXIT',
-    'git init -q "$bearssl_tmp"',
-    'git -C "$bearssl_tmp" fetch -q --depth 1 \\',
-    '    https://www.bearssl.org/git/BearSSL "$bearssl_sha"',
-    'git -C "$bearssl_tmp" checkout -q FETCH_HEAD',
-    '[[ "$(git -C "$bearssl_tmp" rev-parse HEAD)" == "$bearssl_sha" ]]',
-    "python3 - \"$bearssl_tmp\" <<'PY'",
-])
+    if anchor not in text:
+        sys.exit("FAIL patch_bearssl: fetch block layout changed, refusing to guess")
 
-if anchor not in text:
-    sys.exit("FAIL patch_bearssl: fetch block layout changed, refusing to guess")
+    replacement = "\n".join([
+        'bearssl_tmp=$(mktemp -d)',
+        'trap \'rm -rf "$bearssl_tmp"\' EXIT',
+        '# www.bearssl.org/git answered HTTP 502 on 9 of 10 probes (2026-12-04) and the',
+        '# failure surfaced as exit 128 two minutes into the build. Plain HTTPS on the',
+        '# same host serves the release tarball reliably, so try that first and keep git',
+        '# as the last resort (it carries the exact pinned commit).',
+        'bearssl_src=""',
+        'for attempt in 1 2 3 4 5 6; do',
+        '    if curl -fsSL --connect-timeout 20 --max-time 180 \\',
+        '            --retry 3 --retry-all-errors --retry-delay 5 \\',
+        '            "https://www.bearssl.org/bearssl-0.6.tar.gz" -o "$bearssl_tmp/b.tgz"; then',
+        '        break',
+        '    fi',
+        '    echo "bearssl: tarball attempt ${attempt} failed"',
+        '    sleep 8',
+        'done',
+        'if tar xzf "$bearssl_tmp/b.tgz" -C "$bearssl_tmp" 2>/dev/null \\',
+        '        && [ -f "$bearssl_tmp/bearssl-0.6/src/inner.h" ]; then',
+        '    bearssl_src="$bearssl_tmp/bearssl-0.6"',
+        '    echo "bearssl: release tarball 0.6 (pinned commit ${bearssl_sha} unreachable)"',
+        'else',
+        '    echo "bearssl: tarball failed, falling back to git"',
+        '    git init -q "$bearssl_tmp/g"',
+        '    for attempt in 1 2 3 4 5 6 7 8 9 10; do',
+        '        if git -C "$bearssl_tmp/g" fetch -q --depth 1 \\',
+        '                https://www.bearssl.org/git/BearSSL "$bearssl_sha"; then',
+        '            break',
+        '        fi',
+        '        echo "bearssl: git attempt ${attempt} failed"',
+        '        sleep 15',
+        '    done',
+        '    git -C "$bearssl_tmp/g" checkout -q FETCH_HEAD',
+        '    [ "$(git -C "$bearssl_tmp/g" rev-parse HEAD)" = "$bearssl_sha" ]',
+        '    bearssl_src="$bearssl_tmp/g"',
+        'fi',
+        "python3 - \"$bearssl_src\" <<'PY'",
+    ])
 
-replacement = "\n".join([
-    'bearssl_tmp=$(mktemp -d)',
-    'trap \'rm -rf "$bearssl_tmp"\' EXIT',
-    '# www.bearssl.org/git answered HTTP 502 on 9 of 10 probes (2026-12-04) and the',
-    '# failure surfaced as exit 128 two minutes into the build. Plain HTTPS on the',
-    '# same host serves the release tarball reliably, so try that first and keep git',
-    '# as the last resort (it carries the exact pinned commit).',
-    'bearssl_src=""',
-    'for attempt in 1 2 3 4 5 6; do',
-    '    if curl -fsSL --connect-timeout 20 --max-time 180 \\',
-    '            --retry 3 --retry-all-errors --retry-delay 5 \\',
-    '            "https://www.bearssl.org/bearssl-0.6.tar.gz" -o "$bearssl_tmp/b.tgz"; then',
-    '        break',
-    '    fi',
-    '    echo "bearssl: tarball attempt ${attempt} failed"',
-    '    sleep 8',
-    'done',
-    'if tar xzf "$bearssl_tmp/b.tgz" -C "$bearssl_tmp" 2>/dev/null \\',
-    '        && [ -f "$bearssl_tmp/bearssl-0.6/src/inner.h" ]; then',
-    '    bearssl_src="$bearssl_tmp/bearssl-0.6"',
-    '    echo "bearssl: release tarball 0.6 (pinned commit ${bearssl_sha} unreachable)"',
-    'else',
-    '    echo "bearssl: tarball failed, falling back to git"',
-    '    git init -q "$bearssl_tmp/g"',
-    '    for attempt in 1 2 3 4 5 6 7 8 9 10; do',
-    '        if git -C "$bearssl_tmp/g" fetch -q --depth 1 \\',
-    '                https://www.bearssl.org/git/BearSSL "$bearssl_sha"; then',
-    '            break',
-    '        fi',
-    '        echo "bearssl: git attempt ${attempt} failed"',
-    '        sleep 15',
-    '    done',
-    '    git -C "$bearssl_tmp/g" checkout -q FETCH_HEAD',
-    '    [ "$(git -C "$bearssl_tmp/g" rev-parse HEAD)" = "$bearssl_sha" ]',
-    '    bearssl_src="$bearssl_tmp/g"',
-    'fi',
-    "python3 - \"$bearssl_src\" <<'PY'",
-])
+    open(path, "w").write(text.replace(anchor, replacement, 1))
+    print(f"patch_bearssl: rewrote {path} to prefer the 0.6 release tarball")
 
-open(path, "w").write(text.replace(anchor, replacement, 1))
-print(f"patch_bearssl: rewrote {path} to prefer the 0.6 release tarball")
+# --- ath10k: turn on every ath10k_dbg for the HTC/HTT bring-up --------------
+# WCN3990 radio now comes up and QMI answers, but ath10k dies in
+# ath10k_htc_connect_service(HTT) with "Service connect timeout" (-60).  The
+# default mask prints nothing of the QMI CE config or of each HTC service
+# connect, so set the global mask before the driver registers.  host.c is
+# compiled from the RAPH tarball, not from this repo, hence the rewrite here.
+for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
+    _h = os.path.join(_root, "wifi/lx/ath10k/host.c")
+    if not os.path.exists(_h):
+        continue
+    _s = open(_h).read()
+    if "ath10k_debug_mask" in _s:
+        print(f"ath10k_debug: {_h} already patched")
+        continue
+    _s = _s.replace('#include "snoc.h"',
+                    '#include "snoc.h"\n\nextern unsigned int ath10k_debug_mask;', 1)
+    _s = _s.replace('ath10k_frame_mode = ATH10K_HW_TXRX_ETHERNET;',
+                    'ath10k_frame_mode = ATH10K_HW_TXRX_ETHERNET;\n\tath10k_debug_mask = 0xFFFFFFFF;', 1)
+    open(_h, "w").write(_s)
+    print(f"ath10k_debug: {_h} mask=0xffffffff")
