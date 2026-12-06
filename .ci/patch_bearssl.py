@@ -129,3 +129,70 @@ for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
                     'ath10k_frame_mode = ATH10K_HW_TXRX_ETHERNET;\n\tath10k_debug_mask = 0xFFFFFFFF;', 1)
     open(_h, "w").write(_s)
     print(f"ath10k_debug: {_h} mask=0xffffffff")
+
+# --- ath10k: watch the CE0 source ring while the driver starts --------------
+# The HTC "Control" service is a pseudo service: ath10k_htc_connect_service()
+# takes its local short cut and never sends a message for it.  The first real
+# host->target transfer is the HTT connect request, and that is the one that
+# times out.  Sample CE0's source-ring registers while core.c starts, so the
+# log shows whether the request was queued (host write index) and whether the
+# target consumed it (current source-ring read index).
+for _root in sorted(glob.glob("/tmp/src/UniXNU-raphael-*")):
+    _h = os.path.join(_root, "wifi/lx/ath10k/host.c")
+    if not os.path.exists(_h):
+        continue
+    _s = open(_h).read()
+    if "DIAG: CE0" in _s:
+        print(f"ath10k_ce_diag: {_h} already patched")
+        continue
+    _anchor = ("\tstruct ath10k *ar = platform_get_drvdata(&phone);\n"
+               "\tfor (unsigned ms = 0; ms < 20000 && !test_bit(ATH10K_SNOC_FLAG_REGISTERED, &ath10k_snoc_priv(ar)->flags); ms++) lx_pause_ms(1);\n")
+    if _anchor not in _s:
+        sys.exit(f"FAIL ath10k_ce_diag: start loop not found in {_h}")
+    _diag = (
+        "\tstruct ath10k *ar = platform_get_drvdata(&phone);\n"
+        "\t{\n"
+        "\t\tstruct ath10k_snoc *ar_snoc = ath10k_snoc_priv(ar);\n"
+        "\t\tu32 ce0 = ar->regs ? ar->regs->ce0_base_address : 0;\n"
+        "\t\tunsigned last_wr = ~0u, last_rri = ~0u;\n"
+        "\n"
+        "\t\tlx_tell(\"DIAG: msa paddr=%#llx size=%#llx vaddr=%p; ce_count=%u tgt_cfg=%u; mem_pa=%#llx ce0=%#x\\n\",\n"
+        "\t\t    (unsigned long long)ar->msa.paddr, (unsigned long long)ar->msa.mem_size, ar->msa.vaddr,\n"
+        "\t\t    ar->hw_values ? ar->hw_values->ce_count : 0,\n"
+        "\t\t    ar->hw_values ? ar->hw_values->num_target_ce_config_wlan : 0,\n"
+        "\t\t    (unsigned long long)ar_snoc->mem_pa, ce0);\n"
+        "\t\tif (ce0 && ar->hw_ce_regs) {\n"
+        "\t\t\tlx_tell(\"DIAG: CE0 src ring base %#x:%#x size %#x host wr %#x target rd %#x\\n\",\n"
+        "\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_hi),\n"
+        "\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_base_addr_lo),\n"
+        "\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_size_addr),\n"
+        "\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t}\n"
+        "\t\tfor (unsigned ms = 0; ms < 20000; ms++) {\n"
+        "\t\t\tif (test_bit(ATH10K_SNOC_FLAG_REGISTERED, &ar_snoc->flags)) {\n"
+        "\t\t\t\tbreak;\n"
+        "\t\t\t}\n"
+        "\t\t\tlx_pause_ms(1);\n"
+        "\t\t\tif (ce0 && ar->hw_ce_regs && (ms % 100) == 99) {\n"
+        "\t\t\t\tu32 wr = ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr);\n"
+        "\t\t\t\tu32 rri = ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr);\n"
+        "\n"
+        "\t\t\t\tif (wr != last_wr || rri != last_rri) {\n"
+        "\t\t\t\t\tlx_tell(\"DIAG: CE0 at %u ms: host wrote %u, target read %u\\n\", ms, wr, rri);\n"
+        "\t\t\t\t\tlast_wr = wr;\n"
+        "\t\t\t\t\tlast_rri = rri;\n"
+        "\t\t\t\t}\n"
+        "\t\t\t}\n"
+        "\t\t}\n"
+        "\t\tif (ce0 && ar->hw_ce_regs) {\n"
+        "\t\t\tlx_tell(\"DIAG: CE0 final host wr %#x target rd %#x\\n\",\n"
+        "\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->sr_wr_index_addr),\n"
+        "\t\t\t    ar->hif.ops->read32(ar, ce0 + ar->hw_ce_regs->current_srri_addr));\n"
+        "\t\t}\n"
+        "\t}\n"
+        "\tflush_work(&ar->register_work);\n"
+    )
+    _s = _s.replace(_anchor, _diag, 1)
+    open(_h, "w").write(_s)
+    print(f"ath10k_ce_diag: {_h} watches CE0")
