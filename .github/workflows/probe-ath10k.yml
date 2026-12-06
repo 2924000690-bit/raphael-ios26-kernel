@@ -25,22 +25,35 @@ jobs:
           set -x
           echo "PWD=$PWD RUNNER_TEMP=${RUNNER_TEMP:-unset}"
           curl -sSL -o /tmp/raph.tgz "https://codeload.github.com/Gsjsjzhznsz/UniXNU-raphael-iOS18-K20Pro/tar.gz/refs/heads/main"
-          echo "curl rc=$?"
-          ls -l /tmp/raph.tgz
           mkdir -p /tmp/src && tar xzf /tmp/raph.tgz -C /tmp/src
-          echo "tar rc=$?"
-          ls -d /tmp/src/UniXNU-raphael-*
           RAPH=$(ls -d /tmp/src/UniXNU-raphael-* | head -1)
           echo "RAPH=$RAPH"
           brew install ripgrep || true
           cd "$RAPH"
-          echo "cd rc=$? PWD=$PWD"
           mkdir -p xnu-deps/host/bin
           printf '#!/bin/sh\nexec "%s" "$@"\n' "$(xcrun -f ld)" > xnu-deps/host/bin/ld64
           printf '#!/bin/sh\nexec "%s" "$@"\n' "$(xcrun -f nm)" > xnu-deps/host/bin/nm
           chmod +x xnu-deps/host/bin/ld64 xnu-deps/host/bin/nm
           mkdir -p "$RUNNER_TEMP/theos/sdks"
           ln -sfn "$(xcrun -sdk macosx --show-sdk-path)" "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
+          python3 - <<'PY'
+          p = 'tools/mk-ath10k.py'
+          s = open(p).read()
+          anchor = "    s, gen = f / 'sys', B / 'gen'\n"
+          fix = anchor + '''    ch = s / 'compat/linuxkpi/common/include/linux/compiler.h'
+              if ch.exists():
+                  t = ch.read_text()
+                  if '#if __has_attribute(__counted_by__)' in t:
+                      ch.write_text(t.replace('#if __has_attribute(__counted_by__)', '#if 0', 1))
+          '''.replace('              ', '    ')
+          if 'counted_by' not in s:
+              assert anchor in s, 'anchor missing'
+              open(p, 'w').write(s.replace(anchor, fix, 1))
+              print('patched mk-ath10k.py')
+          else:
+              print('already patched')
+          PY
+          grep -n counted_by tools/mk-ath10k.py | head
           ATH10K_TARGET=arm64-apple-macos26.0 THEOS="$RUNNER_TEMP/theos" python3 tools/mk-ath10k.py
           echo "mk-ath10k rc=$?"
           ls -l xnu-deps/build/ath10k/out/ 2>/dev/null | head
@@ -54,7 +67,7 @@ jobs:
             echo "# ath10k probe ${{ github.run_id }}"
             echo
             echo '```'
-            tail -200 /tmp/probe.log 2>/dev/null || echo '(no log)'
+            tail -120 /tmp/probe.log 2>/dev/null || echo '(no log)'
             echo '```'
           } > ci/ath10k-fail.md
           git config user.name "ci-bot"
