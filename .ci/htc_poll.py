@@ -6,8 +6,8 @@ import shutil
 # interrupts.  On this port the only reliable way to see a control message is
 # to poll the copy engines (ath10k_htc_wait_target and the upstream
 # ath10k_wmi_wait_for_service_ready workaround already do that).  Patch
-# mk-ath10k.py so htc.c and wmi.c are edited right after the Linux source is
-# extracted, before it is compiled.
+# mk-ath10k.py so htc.c, wmi.c and htt.c are edited right after the Linux
+# source is extracted, before it is compiled.
 _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     _s = _htc.read_text()
     _old = '\t\tath10k_err(ar, "Service connect timeout\\n");\n\t\treturn -ETIMEDOUT;\n'
@@ -66,6 +66,36 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
         print('htc_poll: wmi patched', _wmi)
     else:
         print('htc_poll: wmi pattern missing')
+
+    _htt = linux / 'ath10k' / 'htt.c'
+    _h = _htt.read_text()
+    _hold = ('\tstatus = wait_for_completion_timeout(&htt->target_version_received,\n'
+             '\t\t\t\t\t     HTT_TARGET_VERSION_TIMEOUT_HZ);\n'
+             '\tif (status == 0) {\n'
+             '\t\tath10k_warn(ar, "htt version request timed out\\n");\n'
+             '\t\treturn -ETIMEDOUT;\n'
+             '\t}\n')
+    _hnew = ('\tstatus = wait_for_completion_timeout(&htt->target_version_received,\n'
+             '\t\t\t\t\t     HTT_TARGET_VERSION_TIMEOUT_HZ);\n'
+             '\tif (status == 0) {\n'
+             '\t\tint _i, _ce;\n'
+             '\t\tath10k_warn(ar, "htt version request timed out, polling..\\n");\n'
+             '\t\tfor (_i = 0; _i < 30 && status == 0; _i++) {\n'
+             '\t\t\tfor (_ce = 0; _ce < CE_COUNT; _ce++)\n'
+             '\t\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
+             '\t\t\tstatus = wait_for_completion_timeout(&htt->target_version_received, HZ / 10);\n'
+             '\t\t}\n'
+             '\t\tif (status == 0) {\n'
+             '\t\t\tath10k_warn(ar, "htt version polling timed out\\n");\n'
+             '\t\t\treturn -ETIMEDOUT;\n'
+             '\t\t}\n'
+             '\t\tath10k_warn(ar, "htt version received after polling\\n");\n'
+             '\t}\n')
+    if _hold in _h:
+        _htt.write_text(_h.replace(_hold, _hnew, 1))
+        print('htc_poll: htt patched', _htt)
+    else:
+        print('htc_poll: htt pattern missing')
 '''
 
 for _root in sorted(glob.glob('/tmp/src/UniXNU-raphael-*')):
