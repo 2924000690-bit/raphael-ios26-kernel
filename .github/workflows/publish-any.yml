@@ -1,0 +1,56 @@
+name: publish-any
+
+on:
+  workflow_run:
+    workflows: ["xnu-ios26-raphael-wifi"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download kernel artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf out
+          gh run download "$RUN_ID" -n xnu-kernel -D out
+          find out -maxdepth 2 -type f -printf '%s %p\n' | sort -rn | head -20
+
+      - name: Stage kernel
+        run: |
+          set -euo pipefail
+          mkdir -p kernel
+          gzip -9 -c out/kernel.development.sweet > kernel/kernel.development.sweet.gz
+          sha256sum out/kernel.development.sweet | awk '{print $1}' > kernel/SHA256
+          printf 'run=%s\nsha256=%s\nsize=%s\n' "$RUN_ID" "$(cat kernel/SHA256)" "$(stat -c%s out/kernel.development.sweet)" > kernel/INFO.txt
+          cat kernel/INFO.txt
+
+      - name: Commit kernel
+        run: |
+          set -euo pipefail
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add kernel
+          git commit -m "ci: kernel build $RUN_ID" || echo 'nothing to commit'
+          git push origin HEAD:main || echo 'push failed'
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="kernel-$RUN_ID"
+          FILES=$(find out -maxdepth 1 -type f -name 'kernel.*' | sort)
+          if [ -n "$FILES" ] && ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" $FILES --title "$TAG" --notes "kernel from run $RUN_ID" || true
+          fi
