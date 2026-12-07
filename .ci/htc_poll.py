@@ -6,8 +6,8 @@ import shutil
 # interrupts.  On this port the only reliable way to see a control message is
 # to poll the copy engines (ath10k_htc_wait_target and the upstream
 # ath10k_wmi_wait_for_service_ready workaround already do that).  Patch
-# mk-ath10k.py so htc.c, wmi.c, htt.c and mac.c are edited right after the
-# Linux source is extracted, before it is compiled.
+# mk-ath10k.py so htc.c, wmi.c and htt.c are edited right after the Linux
+# source is extracted, before it is compiled.
 _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     _s = _htc.read_text()
     _old = '\t\tath10k_err(ar, "Service connect timeout\\n");\n\t\treturn -ETIMEDOUT;\n'
@@ -126,62 +126,30 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     # caller gives up, so poll all copy engines before declaring the scan dead.
     _mac = linux / 'ath10k' / 'mac.c'
     _m = _mac.read_text()
-    _mold = ('\tret = wait_for_completion_timeout(&ar->scan.started, 1 * HZ);\n'
-             '\tif (ret == 0) {\n'
-             '\t\tret = ath10k_scan_stop(ar);\n'
-             '\t\tif (ret)\n'
-             '\t\t\tath10k_warn(ar, "failed to stop scan: %d\\n", ret);\n'
-             '\t\treturn -ETIMEDOUT;\n'
-             '\t}\n')
-    _mnew = ('\tret = wait_for_completion_timeout(&ar->scan.started, 1 * HZ);\n'
-             '\tif (ret == 0) {\n'
-             '\t\tint _i, _ce;\n'
-             '\t\tath10k_warn(ar, "scan start timed out, polling..\\n");\n'
-             '\t\tfor (_i = 0; _i < 30 && ret == 0; _i++) {\n'
-             '\t\t\tfor (_ce = 0; _ce < CE_COUNT; _ce++)\n'
-             '\t\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
-             '\t\t\tret = wait_for_completion_timeout(&ar->scan.started, HZ / 10);\n'
-             '\t\t}\n'
-             '\t}\n'
-             '\tif (ret == 0) {\n'
-             '\t\tret = ath10k_scan_stop(ar);\n'
-             '\t\tif (ret)\n'
-             '\t\t\tath10k_warn(ar, "failed to stop scan: %d\\n", ret);\n'
-             '\t\treturn -ETIMEDOUT;\n'
-             '\t}\n')
     _changed = False
-    if _mold in _m:
-        _m = _m.replace(_mold, _mnew, 1)
+    _line = '\tret = wait_for_completion_timeout(&ar->scan.started, 1 * HZ);\n'
+    _ins = (_line +
+            '\tfor (int _i = 0; _i < 30 && ret == 0; _i++) {\n'
+            '\t\tfor (int _ce = 0; _ce < CE_COUNT; _ce++)\n'
+            '\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
+            '\t\tret = wait_for_completion_timeout(&ar->scan.started, HZ / 10);\n'
+            '\t}\n')
+    if _line in _m:
+        _m = _m.replace(_line, _ins, 1)
         _changed = True
         print('htc_poll: mac scan start patched', _mac)
     else:
         print('htc_poll: mac scan start pattern missing')
 
-    _mold2 = ('\tret = wait_for_completion_timeout(&ar->scan.completed, 3 * HZ);\n'
-              '\tif (ret == 0) {\n'
-              '\t\tath10k_warn(ar, "failed to receive scan abortion completion: timed out\\n");\n'
-              '\t\tret = -ETIMEDOUT;\n'
-              '\t} else if (ret > 0) {\n'
-              '\t\tret = 0;\n'
-              '\t}\n')
-    _mnew2 = ('\tret = wait_for_completion_timeout(&ar->scan.completed, 3 * HZ);\n'
-              '\tif (ret == 0) {\n'
-              '\t\tint _i, _ce;\n'
-              '\t\tath10k_warn(ar, "scan abortion timed out, polling..\\n");\n'
-              '\t\tfor (_i = 0; _i < 30 && ret == 0; _i++) {\n'
-              '\t\t\tfor (_ce = 0; _ce < CE_COUNT; _ce++)\n'
-              '\t\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
-              '\t\t\tret = wait_for_completion_timeout(&ar->scan.completed, HZ / 10);\n'
-              '\t\t}\n'
-              '\t}\n'
-              '\tif (ret == 0) {\n'
-              '\t\tath10k_warn(ar, "failed to receive scan abortion completion: timed out\\n");\n'
-              '\t\tret = -ETIMEDOUT;\n'
-              '\t} else if (ret > 0) {\n'
-              '\t\tret = 0;\n'
-              '\t}\n')
-    if _mold2 in _m:
-        _m = _m.replace(_mold2, _mnew2, 1)
+    _line2 = '\tret = wait_for_completion_timeout(&ar->scan.completed, 3 * HZ);\n'
+    _ins2 = (_line2 +
+             '\tfor (int _i = 0; _i < 30 && ret == 0; _i++) {\n'
+             '\t\tfor (int _ce = 0; _ce < CE_COUNT; _ce++)\n'
+             '\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
+             '\t\tret = wait_for_completion_timeout(&ar->scan.completed, HZ / 10);\n'
+             '\t}\n')
+    if _line2 in _m:
+        _m = _m.replace(_line2, _ins2, 1)
         _changed = True
         print('htc_poll: mac scan abort patched', _mac)
     else:
