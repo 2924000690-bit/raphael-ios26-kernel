@@ -13,11 +13,11 @@ diff --git a/bsd/sweet_hfs/core/hfs.h b/bsd/sweet_hfs/core/hfs.h
 diff --git a/bsd/sweet_hfs/core/hfs_vfsops.c b/bsd/sweet_hfs/core/hfs_vfsops.c
 --- a/bsd/sweet_hfs/core/hfs_vfsops.c
 +++ b/bsd/sweet_hfs/core/hfs_vfsops.c
-@@ -4466,7 +4466,7 @@
+@@ -4467,6 +4467,6 @@
  		switch (reason) {
  		case HFS_INCONSISTENCY_DETECTED:
--			printf("hfs_mark_inconsistent: Runtime corruption detected on %s, fsck will be forced on next mount.\n",
-+			if (0) printf("hfs_mark_inconsistent: Runtime corruption detected on %s, fsck will be forced on next mount.\n",
+-			printf("hfs_mark_inconsistent: Runtime corruption detected on %s, fsck will be forced on next mount.\n", 
++			if (0) printf("hfs_mark_inconsistent: Runtime corruption detected on %s, fsck will be forced on next mount.\n", 
  				   hfsmp->vcbVN);
  			break;
  		case HFS_ROLLBACK_FAILED:
