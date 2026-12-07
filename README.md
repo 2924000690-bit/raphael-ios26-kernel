@@ -9,7 +9,7 @@
 - ✅ 启动到 SpringBoard（iOS 26.6.2 / iPhone 11 `23G90` 根文件系统）
 - ✅ UFS + HFS+ 根卷读写（约 24 GiB，`darwin` 分区）
 - ✅ Adreno 640 显示与 GPU 合成（含 GMU 页表 WCOMB 修复）
-- ✅ 触摸、按键、电量/充电
+- ✅ 触摸、按键、电量显示
 - 🚧 Wi-Fi（WCN3990）：固件启动、QMI/HTC/WMI 服务连接已打通，正在做 HTT 初始化
 - ❌ 蜂窝、相机、音频、蓝牙等尚未移植
 
@@ -26,6 +26,8 @@ fork 本仓库后，在 Actions 中运行：
 | `publish-kernel` | 把构建产物发布为 release |
 
 构建会下载 Apple 开源的 XNU / HFS 源码，以及 Bergamota、UniXNU raphael 补丁集，需要 macOS 26 runner（Xcode 26、KDK 26.5）。产物为 `kernel.development.sweet`，同时上传到 run 的 `xnu-kernel` artifact。
+
+Release 只保留当前最新的一次构建；历史构建可在 Actions 里按 commit 查找。
 
 ## 刷机前提
 
