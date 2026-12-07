@@ -1,0 +1,42 @@
+raphael-ios26-kernel — third-party notices
+
+This repository contains only build scripts, patches and configuration written
+for this project. It does not contain, and does not distribute, any Apple iOS
+filesystem image, IPSW, device firmware, KDK, or other proprietary Apple
+software. Builds download Apple's open-source XNU and HFS sources directly
+from Apple's open-source distribution.
+
+1. XNU / HFS
+   Copyright (c) Apple Inc. Licensed under the Apple Public Source License
+   version 2.0 (APSL-2.0). See https://opensource.apple.com/license/apsl/
+
+2. Bergamota
+   https://github.com/ry-diffusion/Bergamota — iOS 26 port patch series.
+   See that repository for its license terms.
+
+3. UniXNU raphael / UniXNU-raphael-iOS18-K20Pro
+   https://github.com/Gsjsjzhznsz/UniXNU-raphael-iOS18-K20Pro — SM8150
+   (raphael) device patches. See that repository for its license terms.
+
+4. darwin-xnu-build
+   https://github.com/blacktop/darwin-xnu-build — build driver, pinned by SHA.
+   See that repository for its license terms.
+
+5. ath10k / Linux
+   The Wi-Fi workflow compiles the ath10k driver from Linux 7.0.14
+   (https://kernel.org), licensed under GPL-2.0. The resulting object is linked
+   into the kernel image. The modifications applied by this project are
+   contained in .ci/patch_bearssl.py and .ci/htc_poll.py (string rewrites of
+   htc.c, wmi.c and htt.c performed at build time). The corresponding source
+   is Linux 7.0.14 plus those patches, available from kernel.org and this
+   repository. Redistributing a kernel image that contains this object
+   requires compliance with GPL-2.0, including source availability.
+
+6. Qualcomm WCN3990 firmware / BDF
+   Not distributed by this repository. Users must extract firmware and board
+   data from their own device. Qualcomm firmware is proprietary and is not
+   covered by this project's license.
+
+7. Apple iOS root filesystem
+   Not distributed by this repository. If you build one from an IPSW you own,
+   do not redistribute it; it remains Apple's copyrighted material.
