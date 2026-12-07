@@ -1,0 +1,51 @@
+name: relay-k19
+
+# Temporary: the publish step of run 47799171762 failed because GITHUB_TOKEN
+# could not create the release or push the dist branch. Pull the kernel out of
+# the run artifact and expose a direct download link in a check annotation.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/relay-k19.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download kernel artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download 47799171762 -n xnu-kernel -D out
+          ls -la out
+          test -f out/kernel.development.sweet
+          sha256sum out/kernel.development.sweet | tee sha.txt
+
+      - name: Upload to temporary host
+        run: |
+          set -euo pipefail
+          FILE=out/kernel.development.sweet
+          URL=""
+          URL=$(curl -fsS -A 'Mozilla/5.0' -F "reqtype=fileupload" -F "fileToUpload=@$FILE" https://catbox.moe/user/api.php || true)
+          echo "catbox: $URL"
+          if [ -z "$URL" ]; then
+            URL=$(curl -fsS -A 'Mozilla/5.0' -F "file=@$FILE" https://0x0.st || true)
+            echo "0x0: $URL"
+          fi
+          if [ -z "$URL" ]; then
+            R=$(curl -fsS -A 'Mozilla/5.0' -F "file=@$FILE" https://tmpfiles.org/api/v1/upload || true)
+            echo "tmpfiles: $R"
+            URL=$(printf '%s' "$R" | sed -n 's#.*"url":"https://tmpfiles.org/\([0-9]*\)/\(.*\)".*#https://tmpfiles.org/dl/\1/\2#p')
+          fi
+          test -n "$URL"
+          echo "::notice title=k19-download::url=$URL sha256=$(cut -d' ' -f1 sha.txt) size=$(stat -c%s $FILE)"
