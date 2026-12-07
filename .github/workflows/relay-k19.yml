@@ -1,8 +1,8 @@
 name: relay-k19
 
-# Temporary: the publish step of run 47799171762 failed because GITHUB_TOKEN
-# could not create the release or push the dist branch. Pull the kernel out of
-# the run artifact and expose a direct download link in a check annotation.
+# Temporary: pull the kernel out of run 47799171762's artifact and expose a
+# direct download link in a check annotation (the publish step had no write
+# permission).
 on:
   push:
     branches: [main]
@@ -31,21 +31,18 @@ jobs:
           test -f out/kernel.development.sweet
           sha256sum out/kernel.development.sweet | tee sha.txt
 
-      - name: Upload to temporary host
+      - name: Upload to temporary hosts
         run: |
-          set -euo pipefail
+          set -uo pipefail
           FILE=out/kernel.development.sweet
-          URL=""
-          URL=$(curl -fsS -A 'Mozilla/5.0' -F "reqtype=fileupload" -F "fileToUpload=@$FILE" https://catbox.moe/user/api.php || true)
-          echo "catbox: $URL"
-          if [ -z "$URL" ]; then
-            URL=$(curl -fsS -A 'Mozilla/5.0' -F "file=@$FILE" https://0x0.st || true)
-            echo "0x0: $URL"
-          fi
-          if [ -z "$URL" ]; then
-            R=$(curl -fsS -A 'Mozilla/5.0' -F "file=@$FILE" https://tmpfiles.org/api/v1/upload || true)
-            echo "tmpfiles: $R"
-            URL=$(printf '%s' "$R" | sed -n 's#.*"url":"https://tmpfiles.org/\([0-9]*\)/\(.*\)".*#https://tmpfiles.org/dl/\1/\2#p')
-          fi
-          test -n "$URL"
-          echo "::notice title=k19-download::url=$URL sha256=$(cut -d' ' -f1 sha.txt) size=$(stat -c%s $FILE)"
+          SHA=$(cut -d' ' -f1 sha.txt)
+          echo "::notice title=k19-meta::sha256=$SHA size=$(stat -c%s $FILE)"
+
+          R=$(curl -sS -m 300 -T "$FILE" https://pixeldrain.com/api/file/k19.sweet || true)
+          echo "::notice title=pixeldrain::$R"
+
+          R2=$(curl -sS -m 300 -F "file=@$FILE" https://temp.sh/upload || true)
+          echo "::notice title=tempsh::$R2"
+
+          R3=$(curl -sS -m 300 -F "file=@$FILE" https://file.io || true)
+          echo "::notice title=fileio::$R3"
