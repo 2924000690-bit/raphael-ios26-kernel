@@ -1,10 +1,28 @@
-name: test-macos15
+name: switch-runner
 on:
   push:
     paths:
       - ".github/workflows/test-macos15.yml"
+permissions:
+  contents: write
+  actions: write
 jobs:
   t:
     runs-on: macos-15
     steps:
-      - run: sw_vers && ls /Applications | grep -i xcode | head
+      - uses: actions/checkout@v4
+      - name: switch wifi workflow to macos-15
+        run: |
+          set -euo pipefail
+          sed -i '' 's/runs-on: macos-26/runs-on: macos-15/' .github/workflows/wifi-raphael.yml
+          git config user.name ci-bot
+          git config user.email ci-bot@users.noreply.github.com
+          git add .github/workflows/wifi-raphael.yml
+          git commit -m 'ci: use macos-15 runner' || true
+          git push
+      - name: dispatch wifi build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 5
+          gh workflow run wifi-raphael.yml --ref main
