@@ -34,7 +34,8 @@ env:
 
 jobs:
   build:
-    runs-on: macos-26
+    # macos-26 arm64 capacity is scarce: runs died in the queue after 15 min.
+    runs-on: macos-15
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -331,7 +332,7 @@ jobs:
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout -B dist
           rm -rf ci-kernel && mkdir -p ci-kernel
-          cp out/kernel.* ci-kernel/
+          cp -R out/kernel.* ci-kernel/
           (cd ci-kernel && shasum -a 256 kernel.* > SHA256SUMS)
           echo "$TAG" > ci-kernel/TAG
           git add -f ci-kernel
