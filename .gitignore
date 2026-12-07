@@ -1,0 +1,12 @@
+# build workspace / outputs
+out/
+dxb/
+build/
+
+# local images and kernels
+*.img
+*.sweet
+*.log
+
+# macOS
+.DS_Store
