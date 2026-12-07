@@ -1,0 +1,10 @@
+name: test-macos15
+on:
+  push:
+    paths:
+      - ".github/workflows/test-macos15.yml"
+jobs:
+  t:
+    runs-on: macos-15
+    steps:
+      - run: sw_vers && ls /Applications | grep -i xcode | head
