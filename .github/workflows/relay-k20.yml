@@ -1,0 +1,48 @@
+name: relay-k20
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/relay-k20.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download kernel artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf out
+          gh run download 47807843934 -n xnu-kernel -D out
+          ls -l out
+
+      - name: Upload to temp.sh and record link
+        run: |
+          set -euo pipefail
+          f=$(ls out/kernel.* | head -1)
+          resp=$(curl -sS -F "file=@$f" https://temp.sh/upload)
+          echo "$resp"
+          url=$(printf '%s' "$resp" | grep -oE 'https://temp\.sh/[^[:space:]]+' | head -1)
+          test -n "$url"
+          mkdir -p ci
+          {
+            echo "run=47807843934"
+            echo "url=$url"
+            echo "sha256=$(sha256sum "$f" | awk '{print $1}')"
+            echo "size=$(stat -c%s "$f")"
+          } > ci/relay-k20.txt
+          cat ci/relay-k20.txt
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add ci/relay-k20.txt
+          git commit -m "ci: relay link for run 47807843934"
+          git push origin HEAD:main
