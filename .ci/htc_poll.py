@@ -121,37 +121,30 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     else:
         print('htc_poll: htt pattern missing')
 
-    # mac.c: ath10k_start_scan waits 1 s for WMI_SCAN_EVENT_STARTED and then
-    # aborts the scan.  On this port that event sits in a CE ring until the
-    # caller gives up, so poll all copy engines before declaring the scan dead.
+    # mac.c: ath10k_start_scan only waits 1 s for WMI_SCAN_EVENT_STARTED and
+    # then aborts the scan.  Servicing the copy engines from this thread
+    # deadlocked the Wi-Fi bring-up on k24, so only widen the window and log
+    # what the wait actually returned.
     _mac = linux / 'ath10k' / 'mac.c'
     _m = _mac.read_text()
     _changed = False
     _line = '\tret = wait_for_completion_timeout(&ar->scan.started, 1 * HZ);\n'
-    _ins = (_line +
-            '\tfor (int _i = 0; _i < 30 && ret == 0; _i++) {\n'
-            '\t\tfor (int _ce = 0; _ce < CE_COUNT; _ce++)\n'
-            '\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
-            '\t\tret = wait_for_completion_timeout(&ar->scan.started, HZ / 10);\n'
-            '\t}\n')
+    _ins = ('\tret = wait_for_completion_timeout(&ar->scan.started, 6 * HZ);\n'
+            '\tath10k_warn(ar, "sweet: scan started wait ret=%d\\n", ret);\n')
     if _line in _m:
         _m = _m.replace(_line, _ins, 1)
         _changed = True
-        print('htc_poll: mac scan start patched', _mac)
+        print('htc_poll: mac scan start widened', _mac)
     else:
         print('htc_poll: mac scan start pattern missing')
 
     _line2 = '\tret = wait_for_completion_timeout(&ar->scan.completed, 3 * HZ);\n'
-    _ins2 = (_line2 +
-             '\tfor (int _i = 0; _i < 30 && ret == 0; _i++) {\n'
-             '\t\tfor (int _ce = 0; _ce < CE_COUNT; _ce++)\n'
-             '\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
-             '\t\tret = wait_for_completion_timeout(&ar->scan.completed, HZ / 10);\n'
-             '\t}\n')
+    _ins2 = ('\tret = wait_for_completion_timeout(&ar->scan.completed, 8 * HZ);\n'
+             '\tath10k_warn(ar, "sweet: scan completed wait ret=%d\\n", ret);\n')
     if _line2 in _m:
         _m = _m.replace(_line2, _ins2, 1)
         _changed = True
-        print('htc_poll: mac scan abort patched', _mac)
+        print('htc_poll: mac abort widened', _mac)
     else:
         print('htc_poll: mac scan abort pattern missing')
     if _changed:
