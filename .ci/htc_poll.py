@@ -28,6 +28,32 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     else:
         print('htc_poll: pattern missing in', _htc)
 
+    # WCN3990 never delivers the CE tx completions that return HTC credits.
+    # After the first few WMI commands ep 2 reports "insufficient credits" and
+    # every send returns -EAGAIN forever.  Keep the accounting but never block
+    # the send; the CE ring still provides backpressure.  (Removing this makes
+    # the bring-up stop at the very first WMI command, so it is back on while
+    # the bring-up is instrumented.)
+    _s = _htc.read_text()
+    _cold = ('\tif (ep->tx_credits < credits) {\n'
+             '\t\tath10k_dbg(ar, ATH10K_DBG_HTC,\n'
+             '\t\t\t   "htc insufficient credits ep %d required %d available %d consume %d\\n",\n'
+             '\t\t\t   eid, credits, ep->tx_credits, consume);\n'
+             '\t\tret = -EAGAIN;\n'
+             '\t\tgoto unlock;\n'
+             '\t}\n')
+    _cnew = ('\tif (ep->tx_credits < credits) {\n'
+             '\t\t/* WCN3990: CE tx completions are not delivered, do not block */\n'
+             '\t\tif (consume && ep->tx_credits > 0)\n'
+             '\t\t\tep->tx_credits -= credits;\n'
+             '\t\tgoto unlock;\n'
+             '\t}\n')
+    if _cold in _s:
+        _htc.write_text(_s.replace(_cold, _cnew, 1))
+        print('htc_poll: htc credits bypassed')
+    else:
+        print('htc_poll: htc credits pattern missing')
+
     _wmi = linux / 'ath10k' / 'wmi.c'
     _w = _wmi.read_text()
     _wold = ('int ath10k_wmi_wait_for_unified_ready(struct ath10k *ar)\n{\n'
