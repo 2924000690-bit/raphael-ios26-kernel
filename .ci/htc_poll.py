@@ -6,8 +6,8 @@ import shutil
 # interrupts.  On this port the only reliable way to see a control message is
 # to poll the copy engines (ath10k_htc_wait_target and the upstream
 # ath10k_wmi_wait_for_service_ready workaround already do that).  Patch
-# mk-ath10k.py so htc.c, wmi.c and htt.c are edited right after the Linux
-# source is extracted, before it is compiled.
+# mk-ath10k.py so htc.c, wmi.c, htt.c and core.c are edited right after the
+# Linux source is extracted, before it is compiled.
 _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     _s = _htc.read_text()
     _old = '\t\tath10k_err(ar, "Service connect timeout\\n");\n\t\treturn -ETIMEDOUT;\n'
@@ -96,6 +96,29 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
         print('htc_poll: htt patched', _htt)
     else:
         print('htc_poll: htt pattern missing')
+
+    # core.c: the bring-up goes silent right after the firmware files are read,
+    # and the run wedges there.  Say which call is entered, so the last printed
+    # line names the call that never returned.
+    _core = linux / 'ath10k' / 'core.c'
+    _c = _core.read_text()
+    _cchanged = False
+    for _step, _anchor in (
+            ('htt_rx_alloc', '\tstatus = ath10k_htt_rx_alloc(&ar->htt);\n'),
+            ('hif_start', '\tstatus = ath10k_hif_start(ar);\n'),
+            ('htc_wait_target', '\tstatus = ath10k_htc_wait_target(&ar->htc);\n'),
+            ('htt_connect', '\t\tstatus = ath10k_htt_connect(&ar->htt);\n'),
+            ('wmi_connect', '\tstatus = ath10k_wmi_connect(ar);\n'),
+            ('htc_start', '\tstatus = ath10k_htc_start(&ar->htc);\n')):
+        if _anchor in _c:
+            _c = _c.replace(_anchor, '\tath10k_warn(ar, "sweet: at ' + _step + '\\n");\n' + _anchor, 1)
+            _cchanged = True
+            print('htc_poll: core step', _step)
+        else:
+            print('htc_poll: core step missing', _step)
+    if _cchanged:
+        _core.write_text(_c)
+        print('htc_poll: core.c written', _core)
 
     # mac.c: ath10k_start_scan only waits 1 s for WMI_SCAN_EVENT_STARTED and
     # then aborts the scan.  Servicing the copy engines from this thread
