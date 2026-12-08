@@ -34,8 +34,9 @@ env:
 
 jobs:
   build:
-    # macos-26 arm64 capacity is scarce: runs died in the queue after 15 min.
-    runs-on: macos-15
+    # macos-15's Xcode build produced a kernel that panicked at early boot
+    # ("Unhandled implementation specific error"); macos-26 is the known-good one.
+    runs-on: macos-26
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
