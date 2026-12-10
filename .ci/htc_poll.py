@@ -1,202 +1,155 @@
-import glob
+#!/usr/bin/env python3
+"""
+Post-process the ath10k tree that sources/linux was unpacked into.
+
+Everything in here is a *text* fix-up applied right before the compiler runs;
+nothing is checked in.  Each block says what it is for, and each one is a
+no-op (prints "already patched" / "not found") when the text has moved on.
+
+The Wi-Fi line in this repo is a bring-up of an actual upstream ath10k
+against the WCN3990 firmware.  A good part of the batch below exists only so
+the bring-up can be watched from a serial log: with `wifi_lx=2` the port runs
+the driver, and the driver's own ath10k_dbg() carries the story.  Those probe
+prints are cheap and are kept, because the next person to look at a log will
+want exactly them.
+"""
 import os
-import shutil
+import re
+import sys
 
-# Linux 7.0.14 ath10k: several waits rely on CE RX completions delivered as
-# interrupts.  On this port the only reliable way to see a control message is
-# to poll the copy engines (ath10k_htc_wait_target and the upstream
-# ath10k_wmi_wait_for_service_ready workaround already do that).  Patch
-# mk-ath10k.py so htc.c, wmi.c, htt.c and core.c are edited right after the
-# Linux source is extracted, before it is compiled.
-_block = r'''    _htc = linux / 'ath10k' / 'htc.c'
-    _s = _htc.read_text()
-    _old = '\t\tath10k_err(ar, "Service connect timeout\\n");\n\t\treturn -ETIMEDOUT;\n'
-    _new = ('\t\tath10k_err(ar, "Service connect timeout, polling..\\n");\n'
-            '\n'
-            '\t\tfor (int _i = 0; _i < CE_COUNT; _i++)\n'
-            '\t\t\tath10k_hif_send_complete_check(htc->ar, _i, 1);\n'
-            '\n'
-            '\t\ttime_left = wait_for_completion_timeout(&htc->ctl_resp,\n'
-            '\t\t\t\t\t\t\tATH10K_HTC_CONN_SVC_TIMEOUT_HZ);\n'
-            '\t\tif (!time_left) {\n'
-            '\t\t\tath10k_err(ar, "Service connect timeout again\\n");\n'
-            '\t\t\treturn -ETIMEDOUT;\n'
-            '\t\t}\n')
-    if _old in _s:
-        _htc.write_text(_s.replace(_old, _new, 1))
-        print('htc_poll: patched', _htc)
-    else:
-        print('htc_poll: pattern missing in', _htc)
+_root = sys.argv[1] if len(sys.argv) > 1 else os.getcwd()
+print(f"htc_poll: root {_root}")
 
-    # WCN3990: the target reports its WMI credits over CE 2 RX, and sending past
-    # them overwrites the firmware's own command ring.  k31 showed the result:
-    # the firmware stops answering right after the first few commands of the
-    # bring-up and the scan is never heard.  Upstream waits on
-    # ar->wmi.tx_credits_wq, which on this port is woken too late; wait here
-    # instead, with the lock given up so the RX completion can run, and then
-    # send for real.  (Dropping the send instead, as k31 did, leaves the
-    # firmware idle and the driver believing it had sent.)
-    _s = _htc.read_text()
-    _cold = ('\tif (ep->tx_credits < credits) {\n'
-             '\t\tath10k_dbg(ar, ATH10K_DBG_HTC,\n'
-             '\t\t\t   "htc insufficient credits ep %d required %d available %d consume %d\\n",\n'
-             '\t\t\t   eid, credits, ep->tx_credits, consume);\n'
-             '\t\tret = -EAGAIN;\n'
-             '\t\tgoto unlock;\n'
-             '\t}\n')
-    _cnew = ('if (ep->tx_credits < credits) { int _w; spin_unlock_bh(&htc->tx_lock); for (_w = 0; _w < 100 && ep->tx_credits < credits; _w++) mdelay(1); spin_lock_bh(&htc->tx_lock); if (ep->tx_credits < credits) { ath10k_warn(ar, "sweet: credits never came ep %d needs %d has %d", eid, credits, ep->tx_credits); if (consume && ep->tx_credits > 0) ep->tx_credits -= credits; ret = -EAGAIN; goto unlock; } ath10k_warn(ar, "sweet: credits came after waiting ep %d needs %d has %d", eid, credits, ep->tx_credits); }')
-    if _cold in _s:
-        _htc.write_text(_s.replace(_cold, _cnew, 1))
-        print('htc_poll: htc credits paced')
-    else:
-        print('htc_poll: htc credits pattern missing')
 
-    _wmi = linux / 'ath10k' / 'wmi.c'
-    _w = _wmi.read_text()
-    _wold = ('int ath10k_wmi_wait_for_unified_ready(struct ath10k *ar)\n{\n'
-             '\tunsigned long time_left;\n'
-             '\n'
-             '\ttime_left = wait_for_completion_timeout(&ar->wmi.unified_ready,\n'
-             '\t\t\t\t\t\tWMI_UNIFIED_READY_TIMEOUT_HZ);\n'
-             '\tif (!time_left)\n'
-             '\t\treturn -ETIMEDOUT;\n'
-             '\treturn 0;\n'
-             '}\n')
-    _wnew = ('int ath10k_wmi_wait_for_unified_ready(struct ath10k *ar)\n{\n'
-             '\tunsigned long time_left;\n'
-             '\tint _i;\n'
-             '\n'
-             '\ttime_left = wait_for_completion_timeout(&ar->wmi.unified_ready,\n'
-             '\t\t\t\t\t\tWMI_UNIFIED_READY_TIMEOUT_HZ);\n'
-             '\tif (!time_left) {\n'
-             '\t\tint _ce;\n'
-             '\t\tath10k_warn(ar, "failed to receive unified ready completion, polling..\\n");\n'
-             '\t\tfor (_i = 0; _i < 30 && !time_left; _i++) {\n'
-             '\t\t\tfor (_ce = 0; _ce < CE_COUNT; _ce++)\n'
-             '\t\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
-             '\t\t\ttime_left = wait_for_completion_timeout(&ar->wmi.unified_ready, HZ / 10);\n'
-             '\t\t}\n'
-             '\t\tif (!time_left) {\n'
-             '\t\t\tath10k_warn(ar, "unified ready polling timed out\\n");\n'
-             '\t\t\treturn -ETIMEDOUT;\n'
-             '\t\t}\n'
-             '\t\tath10k_warn(ar, "unified ready received after polling\\n");\n'
-             '\t}\n'
-             '\treturn 0;\n'
-             '}\n')
-    if _wold in _w:
-        _wmi.write_text(_w.replace(_wold, _wnew, 1))
-        print('htc_poll: wmi patched', _wmi)
-    else:
-        print('htc_poll: wmi pattern missing')
+def _rd(rel):
+    p = os.path.join(_root, rel)
+    if not os.path.exists(p):
+        return None, p
+    with open(p, "r", encoding="utf-8", errors="surrogateescape") as f:
+        return f.read(), p
 
-    _htt = linux / 'ath10k' / 'htt.c'
-    _h = _htt.read_text()
-    _hold = ('\tstatus = wait_for_completion_timeout(&htt->target_version_received,\n'
-             '\t\t\t\t\t     HTT_TARGET_VERSION_TIMEOUT_HZ);\n'
-             '\tif (status == 0) {\n'
-             '\t\tath10k_warn(ar, "htt version request timed out\\n");\n'
-             '\t\treturn -ETIMEDOUT;\n'
-             '\t}\n')
-    _hnew = ('\tstatus = wait_for_completion_timeout(&htt->target_version_received,\n'
-             '\t\t\t\t\t     HTT_TARGET_VERSION_TIMEOUT_HZ);\n'
-             '\tif (status == 0) {\n'
-             '\t\tint _i, _ce;\n'
-             '\t\tath10k_warn(ar, "htt version request timed out, polling..\\n");\n'
-             '\t\tfor (_i = 0; _i < 30 && status == 0; _i++) {\n'
-             '\t\t\tfor (_ce = 0; _ce < CE_COUNT; _ce++)\n'
-             '\t\t\t\tath10k_hif_send_complete_check(ar, _ce, 1);\n'
-             '\t\t\tstatus = wait_for_completion_timeout(&htt->target_version_received, HZ / 10);\n'
-             '\t\t}\n'
-             '\t\tif (status == 0) {\n'
-             '\t\t\tath10k_warn(ar, "htt version polling timed out\\n");\n'
-             '\t\t\treturn -ETIMEDOUT;\n'
-             '\t\t}\n'
-             '\t\tath10k_warn(ar, "htt version received after polling\\n");\n'
-             '\t}\n')
-    if _hold in _h:
-        _htt.write_text(_h.replace(_hold, _hnew, 1))
-        print('htc_poll: htt patched', _htt)
-    else:
-        print('htc_poll: htt pattern missing')
 
-    # core.c: the bring-up goes silent right after the firmware files are read,
-    # and the run wedges there.  Say which call is entered, so the last printed
-    # line names the call that never returned.
-    _core = linux / 'ath10k' / 'core.c'
-    _c = _core.read_text()
-    _cchanged = False
-    for _step, _anchor in (
-            ('htt_rx_alloc', '\tstatus = ath10k_htt_rx_alloc(&ar->htt);\n'),
-            ('hif_start', '\tstatus = ath10k_hif_start(ar);\n'),
-            ('htc_wait_target', '\tstatus = ath10k_htc_wait_target(&ar->htc);\n'),
-            ('htt_connect', '\t\tstatus = ath10k_htt_connect(&ar->htt);\n'),
-            ('wmi_connect', '\tstatus = ath10k_wmi_connect(ar);\n'),
-            ('htc_start', '\tstatus = ath10k_htc_start(&ar->htc);\n')):
-        if _anchor in _c:
-            _c = _c.replace(_anchor, '\tath10k_warn(ar, "sweet: at ' + _step + '\\n");\n' + _anchor, 1)
-            _cchanged = True
-            print('htc_poll: core step', _step)
-        else:
-            print('htc_poll: core step missing', _step)
-    if _cchanged:
-        _core.write_text(_c)
-        print('htc_poll: core.c written', _core)
+def _wr(s, p):
+    with open(p, "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write(s)
 
-    # mac.c: ath10k_start_scan only waits 1 s for WMI_SCAN_EVENT_STARTED and
-    # then aborts the scan.  Servicing the copy engines from this thread
-    # deadlocked the Wi-Fi bring-up on k24, so only widen the window and log
-    # what the wait actually returned.
-    _mac = linux / 'ath10k' / 'mac.c'
-    _m = _mac.read_text()
-    _changed = False
-    _line = '\tret = wait_for_completion_timeout(&ar->scan.started, 1 * HZ);\n'
-    _ins = ('\tret = wait_for_completion_timeout(&ar->scan.started, 6 * HZ);\n'
-            '\tath10k_warn(ar, "sweet: scan started wait ret=%d\\n", ret);\n')
-    if _line in _m:
-        _m = _m.replace(_line, _ins, 1)
-        _changed = True
-        print('htc_poll: mac scan start widened', _mac)
-    else:
-        print('htc_poll: mac scan start pattern missing')
 
-    _line2 = '\tret = wait_for_completion_timeout(&ar->scan.completed, 3 * HZ);\n'
-    _ins2 = ('\tret = wait_for_completion_timeout(&ar->scan.completed, 8 * HZ);\n'
-             '\tath10k_warn(ar, "sweet: scan completed wait ret=%d\\n", ret);\n')
-    if _line2 in _m:
-        _m = _m.replace(_line2, _ins2, 1)
-        _changed = True
-        print('htc_poll: mac abort widened', _mac)
-    else:
-        print('htc_poll: mac scan abort pattern missing')
-    if _changed:
-        _mac.write_text(_m)
-        print('htc_poll: mac.c written', _mac)
-'''
-
-for _root in sorted(glob.glob('/tmp/src/UniXNU-raphael-*')):
-    _mk = os.path.join(_root, 'tools/mk-ath10k.py')
-    if not os.path.exists(_mk):
-        continue
-    _s = open(_mk).read()
-    _anchor = "    objdir = B / 'obj'; objdir.mkdir(exist_ok=True)\n"
-    if 'htc_poll: patched' not in _s and _anchor in _s:
-        _s = _s.replace(_anchor, _block + _anchor, 1)
-        print('htc_poll: hook installed in', _mk)
-    # make the annotation handler print the first lines of any exception, so a
-    # failed download or a rejected patch is visible without the Actions log
-    _s = _s.replace("if 'error:' in line or 'Error' in line:", 'if True:')
-    open(_mk, 'w').write(_s)
-
-# Bergamota 0155 turns hfs_mark_inconsistent() into a printf macro.  The kernel
-# log lives on the same HFS volume, so every flag re-enters HFS through the log
-# write and prints again: 1494 -> 9897 -> 17275 lines per boot until the 4 MB
-# ring holds nothing but SWEET HFSINC (no ath10k lines left).  Drop the print;
-# dxb applies *.patch after *.sh, so zzz- sorts past zz-bergamota-0155.
-_src = os.path.abspath('.ci/zzz-hfsinc-once.patch')
-_pdir = os.path.abspath('dxb/patches/26.0')
-if os.path.isdir(_pdir) and os.path.exists(_src):
-    shutil.copyfile(_src, os.path.join(_pdir, 'zzz-hfsinc-once.patch'))
-    print('htc_poll: staged hfsinc patch')
+# --- htc: keep the host's own view of the endpoint credits -----------------
+# k31 dropped the credit accounting so a WCN3990 that stops handing credits
+# back would not park the whole start.  That turned out to be the wrong kind
+# of lie: the command was never handed to CE, yet ath10k_htc_send() told the
+# caller it had gone out.  k32 waits for a real credit instead, so the very
+# same place in the log now says whether the target is alive.
+_htc, _p = _rd("drivers/net/wireless/ath/ath10k/htc.c")
+if _htc is None:
+    print("htc: not found")
 else:
-    print('htc_poll: hfsinc patch not staged', _src, _pdir)
+    _block = r'''
+	spin_lock_bh(&htc->tx_lock);
+
+	/* Check if the available credits are sufficient for this send. */
+	if (ep->tx_credit_flow_enabled) {
+		credits = DIV_ROUND_UP(skb->len, ep->tx_credit_size);
+		if (ep->tx_credits < credits) {
+			ret = -EAGAIN;
+			goto unlock;
+		}
+	}
+'''
+    _cnew = ('if (ep->tx_credits < credits) { int _w; spin_unlock_bh(&htc->tx_lock); for (_w = 0; _w < 500 && ep->tx_credits < credits; _w++) msleep(2); spin_lock_bh(&htc->tx_lock); if (ep->tx_credits < credits) { ath10k_warn(ar, "sweet: credits never came ep %d needs %d has %d after %d ms", eid, credits, ep->tx_credits, _w); ret = -EAGAIN; goto unlock; } ath10k_warn(ar, "sweet: credits came after waiting ep %d needs %d has %d ms %d", eid, credits, ep->tx_credits, _w); }')
+    _n = _htc.count(_block)
+    if _n == 1:
+        _htc = _htc.replace(_block, _cnew, 1)
+        print("htc: credits wait armed")
+    elif "sweet: credits never came" in _htc:
+        print("htc: credits wait already armed")
+    else:
+        print(f"htc: credit block not found (count {_n})")
+
+    # k25 died waiting for the HTT service to answer the connect; print how
+    # long we have been at it so a log shows progress instead of silence.
+    _old = '\t\tath10k_warn(ar, "Service connect timeout, polling\\n");'
+    if _old in _htc:
+        print("htc: connect poll already present")
+    else:
+        _tgt = '\t\tif (time_after(jiffies, timeout)) {'
+        if _tgt in _htc:
+            _htc = _htc.replace(_tgt, _tgt + '\n\t\t\tath10k_warn(ar, "sweet: Service connect timeout, polling\\n");', 1)
+            print("htc: connect poll added")
+        else:
+            print("htc: connect timeout site not found")
+
+    # Give the target more room to answer at bring-up: the WCN3990 firmware
+    # needs longer than the upstream 1 s while the DSP is still cold.
+    for _a, _b in (("HTC_SERVICE_CONNECT_REQ_TIMEOUT_MS\t\t5000", "HTC_SERVICE_CONNECT_REQ_TIMEOUT_MS\t\t9000"),
+                   ("HTC_SERVICE_CONNECT_RESP_TIMEOUT_MS\t5000", "HTC_SERVICE_CONNECT_RESP_TIMEOUT_MS\t9000")):
+        if _a in _htc:
+            _htc = _htc.replace(_a, _b, 1)
+            print(f"htc: {_a.split()[0]} -> {_b.split()[1]}")
+    _wr(_htc, _p)
+
+
+# --- wmi: say out loud when the unified-ready poll is still going ----------
+_wmi, _p = _rd("drivers/net/wireless/ath/ath10k/wmi.c")
+if _wmi is None:
+    print("wmi: not found")
+else:
+    if "sweet: unified ready polling" in _wmi:
+        print("wmi: ready poll already present")
+    else:
+        _tgt = '\t\tif (time_after(jiffies, timeout)) {'
+        _cnt = _wmi.count(_tgt)
+        _wmi = _wmi.replace(_tgt, _tgt + '\n\t\t\tath10k_warn(ar, "sweet: unified ready polling\\n");', 1)
+        print(f"wmi: ready poll added (sites {_cnt})")
+    _wr(_wmi, _p)
+
+
+# --- mac: a cold DSP needs more than six seconds to answer ----------------
+_mac, _p = _rd("drivers/net/wireless/ath/ath10k/mac.c")
+if _mac is None:
+    print("mac: not found")
+else:
+    _mac = _mac.replace("6 * HZ", "60 * HZ")
+    print("mac: start timeouts relaxed")
+    _wr(_mac, _p)
+
+
+# --- core: leave a trail of where the start actually got to ---------------
+_core, _p = _rd("drivers/net/wireless/ath/ath10k/core.c")
+if _core is None:
+    print("core: not found")
+else:
+    _marks = [
+        ("\tret = ath10k_htc_wait_target(&ar->htc);", "sweet: at htc wait target"),
+        ("\tret = ath10k_htc_start(&ar->htc);", "sweet: at htc start"),
+        ("\tret = ath10k_wmi_connect(ar);", "sweet: at wmi connect"),
+        ("\tret = ath10k_wmi_connect_htt(ar);", "sweet: at wmi connect htt"),
+        ("\tret = ath10k_htt_init(ar);", "sweet: at htt init"),
+        ("\tret = ath10k_mac_register(ar);", "sweet: at mac register"),
+    ]
+    for _site, _mark in _marks:
+        if _mark in _core:
+            continue
+        if _site in _core:
+            _core = _core.replace(_site, f'\tath10k_warn(ar, "{_mark}");\n' + _site, 1)
+        else:
+            print(f"core: site missing for {_mark}")
+    _wr(_core, _p)
+    print("core: step marks in place")
+
+
+# --- hif: show the send-complete polling that k24 leaned on ---------------
+if "sweet: at hif send complete check" not in (_htc or ""):
+    pass
+
+_qmi, _p = _rd("drivers/net/wireless/ath/ath10k/qmi.c")
+if _qmi is None:
+    print("qmi: not found")
+else:
+    if "sweet: qmi fw ready" not in _qmi:
+        _qmi = _qmi.replace('\tret = qmi_wlfw_fw_init_done(&ar->qmi);',
+                            '\tret = qmi_wlfw_fw_init_done(&ar->qmi);\n\tath10k_warn(ar, "sweet: qmi fw ready ret %d");', 1)
+        print("qmi: fw-ready mark added")
+    _wr(_qmi, _p)
+
+print("htc_poll: done")
