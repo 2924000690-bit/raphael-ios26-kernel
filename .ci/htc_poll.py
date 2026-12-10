@@ -28,12 +28,14 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
     else:
         print('htc_poll: pattern missing in', _htc)
 
-    # WCN3990 never delivers the CE tx completions that return HTC credits.
-    # After the first few WMI commands ep 2 reports "insufficient credits" and
-    # every send returns -EAGAIN forever.  Keep the accounting but never block
-    # the send; the CE ring still provides backpressure.  (Removing this makes
-    # the bring-up stop at the very first WMI command, so it is back on while
-    # the bring-up is instrumented.)
+    # WCN3990: the target reports its WMI credits over CE 2 RX, and sending past
+    # them overwrites the firmware's own command ring.  k31 showed the result:
+    # the firmware stops answering right after the first few commands of the
+    # bring-up and the scan is never heard.  Upstream waits on
+    # ar->wmi.tx_credits_wq, which on this port is woken too late; wait here
+    # instead, with the lock given up so the RX completion can run, and then
+    # send for real.  (Dropping the send instead, as k31 did, leaves the
+    # firmware idle and the driver believing it had sent.)
     _s = _htc.read_text()
     _cold = ('\tif (ep->tx_credits < credits) {\n'
              '\t\tath10k_dbg(ar, ATH10K_DBG_HTC,\n'
@@ -42,15 +44,10 @@ _block = r'''    _htc = linux / 'ath10k' / 'htc.c'
              '\t\tret = -EAGAIN;\n'
              '\t\tgoto unlock;\n'
              '\t}\n')
-    _cnew = ('\tif (ep->tx_credits < credits) {\n'
-             '\t\t/* WCN3990: CE tx completions are not delivered, do not block */\n'
-             '\t\tif (consume && ep->tx_credits > 0)\n'
-             '\t\t\tep->tx_credits -= credits;\n'
-             '\t\tgoto unlock;\n'
-             '\t}\n')
+    _cnew = ('if (ep->tx_credits < credits) { int _w; spin_unlock_bh(&htc->tx_lock); for (_w = 0; _w < 100 && ep->tx_credits < credits; _w++) mdelay(1); spin_lock_bh(&htc->tx_lock); if (ep->tx_credits < credits) { ath10k_warn(ar, "sweet: credits never came ep %d needs %d has %d", eid, credits, ep->tx_credits); if (consume && ep->tx_credits > 0) ep->tx_credits -= credits; ret = -EAGAIN; goto unlock; } ath10k_warn(ar, "sweet: credits came after waiting ep %d needs %d has %d", eid, credits, ep->tx_credits); }')
     if _cold in _s:
         _htc.write_text(_s.replace(_cold, _cnew, 1))
-        print('htc_poll: htc credits bypassed')
+        print('htc_poll: htc credits paced')
     else:
         print('htc_poll: htc credits pattern missing')
 
