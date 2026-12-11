@@ -1,3 +1,4 @@
+# trigger: k39 rebuild after the runner cancelled run 53
 import subprocess
 
 # k39: WCN3990 uses the 64-bit copy engine descriptors (ce_64_ops), so k38's
