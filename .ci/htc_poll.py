@@ -1,41 +1,48 @@
 import subprocess
 
-# k40: the firmware goes quiet right after the HTT setup messages.  Skip the
-# rx ring configuration (the one HTT message that carries an address) and
-# print that address, to see whether WMI survives the pdev params without it.
+# k41: dump the first 16 bytes of every WMI command at the one place all of
+# them pass through.  rx ring cfg is back to normal (k40 showed skipping it
+# changes nothing), and the pdev params are 28 bytes where upstream builds 20,
+# so the framing is what we want to see.
 URL = ("https://raw.githubusercontent.com/2924000690-bit/"
        "raphael-ios26-kernel/a0056e6/.ci/htc_poll.py")
 
 src = subprocess.check_output(["curl", "-sSL", "--max-time", "60", URL]).decode("utf-8")
-print("k40: fetched htc_poll", len(src))
+print("k41: fetched htc_poll", len(src))
 
 old = "_w < 100 && ep->tx_credits < credits"
 new = "_w < 200 && ep->tx_credits < credits"
-assert old in src, "k40: credit loop not found"
+assert old in src, "k41: credit loop not found"
 src = src.replace(old, new, 1)
 old2 = 'has %d", eid, credits, ep->tx_credits)'
 new2 = 'has %d ms %d", eid, credits, ep->tx_credits, _w)'
 src = src.replace(old2, new2)
 
-exec(compile(src, "htc_poll_k40", "exec"), {"__name__": "htc_poll_k40"})
+exec(compile(src, "htc_poll_k41", "exec"), {"__name__": "htc_poll_k41"})
 
 import glob
 import os
 
 N = chr(10)
 
-htt_block = N.join([
+wmi_block = N.join([
     "    _T = chr(9); _N = chr(10); _Q = chr(34)",
-    "    _hx = linux / 'ath10k' / 'htt.c'",
-    "    _hs = _hx.read_text()",
-    "    _ho = _T + 'status = ath10k_htt_send_rx_ring_cfg(htt);' + _N",
-    "    _hn = (_T + 'ath10k_warn(htt->ar, ' + _Q + 'sweet: htt rx ring paddr %pad size %d' + _Q + ', &htt->rx_ring.base_paddr, htt->rx_ring.size);' + _N +",
-    "           _T + 'ath10k_warn(htt->ar, ' + _Q + 'sweet: rx ring cfg skipped' + _Q + ');' + _N + _T + 'status = 0;' + _N)",
-    "    if _ho in _hs:",
-    "        _hx.write_text(_hs.replace(_ho, _hn, 1))",
-    "        print('k40: rx ring cfg skipped')",
+    "    _wx = linux / 'ath10k' / 'wmi.c'",
+    "    _ws = _wx.read_text()",
+    "    _wo = ('int ath10k_wmi_cmd_send(struct ath10k *ar, struct sk_buff *skb, u32 cmd_id)' + _N +",
+    "           '{' + _N + _T + 'int ret = -EOPNOTSUPP;' + _N + _N + _T + 'might_sleep();' + _N)",
+    "    _fmt = (_Q + 'sweet wmi cmd %u len %d ' +
+    "            '%02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x' + _Q)",
+    "    _args = (', cmd_id, skb->len, skb->data[0], skb->data[1], skb->data[2], skb->data[3], ' +
+    "             'skb->data[4], skb->data[5], skb->data[6], skb->data[7], skb->data[8], ' +
+    "             'skb->data[9], skb->data[10], skb->data[11], skb->data[12], skb->data[13], ' +
+    "             'skb->data[14], skb->data[15]')",
+    "    _wn = _wo + _T + 'ath10k_dbg(ar, ATH10K_DBG_WMI, ' + _fmt + _args + ');' + _N",
+    "    if _wo in _ws:",
+    "        _wx.write_text(_ws.replace(_wo, _wn, 1))",
+    "        print('k41: wmi cmd dump installed')",
     "    else:",
-    "        print('k40: rx ring anchor missing')",
+    "        print('k41: wmi anchor missing')",
     "",
 ])
 
@@ -46,12 +53,12 @@ for _root in sorted(glob.glob('/tmp/src/UniXNU-raphael-*')):
         continue
     s = open(_mk).read()
     if anchor not in s:
-        print('k40: anchor missing', _mk)
+        print('k41: anchor missing', _mk)
         continue
-    if 'rx ring cfg skipped' not in s:
-        s = s.replace(anchor, htt_block + anchor, 1)
+    if 'wmi cmd dump' not in s:
+        s = s.replace(anchor, wmi_block + anchor, 1)
         open(_mk, 'w').write(s)
-        print('k40: hooks installed in', _mk)
+        print('k41: hooks installed in', _mk)
     else:
-        print('k40: hooks already there')
-print("k40: done")
+        print('k41: hooks already there')
+print("k41: done")
