@@ -1,0 +1,20 @@
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -1074,3 +1074,15 @@
+ 				fBacklight->fDcs = sweet_board_raphael() && raphael_dsi_available();
+-				fBacklight->fLevel = fBacklight->fDcs ? 1023 : (uint32_t)(fBlRaw[0] & 0xfff);
++				/** 0290-bootbl: hold the logo and the progress bar below the bootloader maximum.
++				 *  The panel is at full until CoreBrightness applies the user setting at the lock
++				 *  screen, which on this port is late; raphael_bootbl=<percent> sets the hold level. */
++				uint32_t bootbl = 30;
++				if (!PE_parse_boot_argn("raphael_bootbl", &bootbl, sizeof(bootbl)) || bootbl > 100) {
++					bootbl = 30;
++				}
++				fBacklight->fLevel = fBacklight->fDcs
++				    ? (uint32_t)((uint64_t)RAPHAEL_DSI_LEVEL_MAX * bootbl / 100)
++				    : (uint32_t)(fBlRaw[0] & 0xfff);
++				if (fBacklight->fDcs) {
++					raphael_dsi_set_brightness(fBacklight->fLevel);
++				}
+ 				fBacklight->setProperty("backlight-control", true);
