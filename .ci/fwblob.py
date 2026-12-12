@@ -34,3 +34,30 @@ else:
         print('fwblob: shim reads the container')
     else:
         print('fwblob: layout changed')
+
+# --- k48: service the copy engines while waiting for WMI credits --------------
+# RX on this port is only looked at when someone polls the CE rings, and the
+# credit wait below was the one place that never did: the target's credit
+# report sat in CE pipe 2 unread, so every WMI command after the first one
+# timed out (k21..k47 all stopped right after wmi_tlv_init).
+import glob as _glob
+
+_OLD = 'for (_w = 0; _w < 200 && ep->tx_credits < credits; _w++) mdelay(1);'
+_NEW = ('for (_w = 0; _w < 200 && ep->tx_credits < credits; _w++) { int _ce; '
+        'ath10k_hif_send_complete_check(ar, 2, 1); '
+        'if ((_w % 10) == 0) for (_ce = 0; _ce < CE_COUNT; _ce++) '
+        'ath10k_hif_send_complete_check(ar, _ce, 1); '
+        'if (ep->tx_credits >= credits) break; msleep(1); }')
+
+for _root in sorted(_glob.glob('/tmp/src/UniXNU-raphael-*')):
+    _mk = os.path.join(_root, 'tools/mk-ath10k.py')
+    if not os.path.exists(_mk):
+        continue
+    _s = open(_mk).read()
+    if 'ath10k_hif_send_complete_check(ar, 2, 1)' in _s:
+        print('k48: credit wait already polls')
+    elif _OLD in _s:
+        open(_mk, 'w').write(_s.replace(_OLD, _NEW, 1))
+        print('k48: credit wait polls the copy engines')
+    else:
+        print('k48: credit wait pattern missing')
