@@ -186,3 +186,70 @@ else:
             print('k50: apple80211 answers the country code, the phy mode and the rest (%d)' % _hit)
         else:
             print('k50: apple80211 patterns missing')
+
+
+# --- k51: take the 5528-byte scan request iOS 26 sends ------------------------
+# k50: the switch turns on and Settings asks for a scan, but every SCAN_REQ was
+# "set 10 (SCAN_REQ), value 0, 5528 bytes: error 22" -- set_scan wants exactly
+# sizeof(struct apple80211_scan_request) from the iOS 16 header, and iOS 26's is
+# 5528 bytes with another layout.  Read the first words for the log, take no
+# filter from it, and let the radio hear every channel on its own.
+_SCAN_OLD_START = 'static int\nset_scan(const struct apple80211req *request'
+_SCAN_OLD_END = 'static int\nset_scan_multiple('
+
+_SCAN_NEW = '''static int
+set_scan(const struct apple80211req *request, char *said, size_t said_size)
+{
+\tstruct hakios_sta_scan *what;
+\tuint32_t head[6] = { 0 };
+\tsize_t room = request->req_len < sizeof(head) ? request->req_len : sizeof(head);
+\tint error;
+
+\t/*
+\t * iOS 26 asks with a 5528-byte request whose layout is not the iOS 16 one this
+\t * file was written against. Take no filter from it (a misread offset would name
+\t * a network that is not there) and scan every channel active: that is what
+\t * Settings needs to list what is around.
+\t */
+\tif (request->req_len < 8) {
+\t\treturn EINVAL;
+\t}
+\tif (!hakios_sta_present()) {
+\t\treturn EBUSY;
+\t}
+\twhat = kalloc_data(sizeof(*what), Z_WAITOK | Z_ZERO);
+\tif (what == NULL) {
+\t\treturn ENOMEM;
+\t}
+\tif ((error = copyin(request->req_data, head, room)) != 0) {
+\t\tkfree_data(what, sizeof(*what));
+\t\treturn error;
+\t}
+\tsnprintf(said, said_size, " (a scan of %u bytes: %08x %08x %08x %08x %08x %08x)",
+\t    (unsigned)request->req_len, head[0], head[1], head[2], head[3], head[4], head[5]);
+\tlck_mtx_lock(&apple80211_lock);
+\tresult_next = 0;
+\tlck_mtx_unlock(&apple80211_lock);
+\terror = hakios_sta_ask_scan(what);
+\tkfree_data(what, sizeof(*what));
+\treturn error;
+}
+
+'''
+
+_ap = os.path.join(_pdir, 'hakios.apple80211.c')
+if not os.path.exists(_ap):
+    print('k51: no hakios.apple80211.c in', _pdir)
+else:
+    _a = open(_ap).read()
+    if 'a scan of %u bytes' in _a:
+        print('k51: scan request already taken')
+    else:
+        _s = _a.find(_SCAN_OLD_START)
+        _e = _a.find(_SCAN_OLD_END, _s)
+        if _s > 0 and _e > _s:
+            _a = _a[:_s] + _SCAN_NEW + _a[_e:]
+            open(_ap, 'w').write(_a)
+            print('k51: scan request taken as sent')
+        else:
+            print('k51: set_scan pattern missing', _s, _e)
