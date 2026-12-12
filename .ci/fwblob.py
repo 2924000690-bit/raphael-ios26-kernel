@@ -253,3 +253,28 @@ else:
             print('k51: scan request taken as sent')
         else:
             print('k51: set_scan pattern missing', _s, _e)
+
+
+# --- k52: scan the way the boot scan did, listening only ----------------------
+# k51: the 5528-byte scan request is taken and the scan thread starts, then the
+# machine panics ("SWEET EARLY PANIC: Unhandled implementation specific error" =
+# an SError, a bus error from hardware poked where it is not ready). The boot
+# scan that did work (k48: "THE DRIVER IS ASKED TO SCAN 41 channels, listening
+# only") was passive; k51 asked for an active scan, which transmits probes on a
+# path that is not up yet. Listen only, as the boot does.
+_SC_OLD = '\tlck_mtx_lock(&apple80211_lock);\n\tresult_next = 0;\n\tlck_mtx_unlock(&apple80211_lock);\n\terror = hakios_sta_ask_scan(what);'
+_SC_NEW = ('\twhat->passive = 1;              /* listening only, as the boot scan: transmitting probes is not up yet */\n'
+           '\tlck_mtx_lock(&apple80211_lock);\n\tresult_next = 0;\n\tlck_mtx_unlock(&apple80211_lock);\n\terror = hakios_sta_ask_scan(what);')
+
+_ap = os.path.join(_pdir, 'hakios.apple80211.c')
+if not os.path.exists(_ap):
+    print('k52: no hakios.apple80211.c in', _pdir)
+else:
+    _a = open(_ap).read()
+    if _SC_OLD in _a:
+        open(_ap, 'w').write(_a.replace(_SC_OLD, _SC_NEW, 1))
+        print('k52: scan listens only')
+    elif 'listening only, as the boot' in _a:
+        print('k52: scan already listens only')
+    else:
+        print('k52: passive anchor missing')
