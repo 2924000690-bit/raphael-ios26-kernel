@@ -61,3 +61,41 @@ for _root in sorted(_glob.glob('/tmp/src/UniXNU-raphael-*')):
         print('k48: credit wait polls the copy engines')
     else:
         print('k48: credit wait pattern missing')
+
+
+# --- k49: service the copy engines while a scan starts and finishes -----------
+# k48 showed the radio scanning and hearing access points, but ath10k_start_scan
+# waited 6 s for WMI_SCAN_EVENT_STARTED and 8 s for WMI_SCAN_EVENT_COMPLETED
+# without reading the copy engines, so both events sat in the ring and the wait
+# said -ETIMEDOUT ("scan completed wait ret=0").  Poll every 100 ms instead of
+# sitting on the completion.
+_OLD1 = r"'\tret = wait_for_completion_timeout(&ar->scan.started, 6 * HZ);\n'"
+_NEW1 = (r"'\t{\tint _i; for (_i = 0; _i < 100; _i++) {\tint _ce; "
+         r"for (_ce = 0; _ce < CE_COUNT; _ce++) ath10k_hif_send_complete_check(ar, _ce, 1); "
+         r"ret = wait_for_completion_timeout(&ar->scan.started, HZ / 10); "
+         r"if (ret) break;\t}\t}\n'")
+_OLD2 = r"'\tret = wait_for_completion_timeout(&ar->scan.completed, 8 * HZ);\n'"
+_NEW2 = (r"'\t{\tint _i; for (_i = 0; _i < 100; _i++) {\tint _ce; "
+         r"for (_ce = 0; _ce < CE_COUNT; _ce++) ath10k_hif_send_complete_check(ar, _ce, 1); "
+         r"ret = wait_for_completion_timeout(&ar->scan.completed, HZ / 10); "
+         r"if (ret) break;\t}\t}\n'")
+
+for _root in sorted(_glob.glob('/tmp/src/UniXNU-raphael-*')):
+    _mk = os.path.join(_root, 'tools/mk-ath10k.py')
+    if not os.path.exists(_mk):
+        continue
+    _s = open(_mk).read()
+    _hit = 0
+    if _OLD1 in _s:
+        _s = _s.replace(_OLD1, _NEW1, 1)
+        _hit += 1
+    if _OLD2 in _s:
+        _s = _s.replace(_OLD2, _NEW2, 1)
+        _hit += 1
+    if _hit:
+        open(_mk, 'w').write(_s)
+        print('k49: scan waits poll the copy engines (%d)' % _hit)
+    elif 'k49' in _s:
+        print('k49: scan waits already poll')
+    else:
+        print('k49: scan wait patterns missing')
