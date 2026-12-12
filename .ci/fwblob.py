@@ -99,3 +99,90 @@ for _root in sorted(_glob.glob('/tmp/src/UniXNU-raphael-*')):
         print('k49: scan waits already poll')
     else:
         print('k49: scan wait patterns missing')
+
+
+# --- k50: answer the ioctls wifid reads, and stop refusing its sets -----------
+# k49w: wifid runs (exec wifid @1243) and reaches the ioctl fallback, but
+# COUNTRY_CODE (51), PHY_MODE (14), POWERSAVE (5), RATE (8), MCS (57), NOISE (17),
+# 96/97, RSSI_BOUNDS (106) and 115 were REFUSED, and every set it made
+# (25, 365, 473, 481, 483, 485, 512, 564, 572, 582) was EOPNOTSUPP.
+# Bergamota's iOS 26 note: the country code goes back as a bare char[3], and
+# unknown set types are taken and ignored.
+_GET_OLD = '''get(struct apple80211req *request)
+{
+\tstruct hakios_sta_state *state;
+\tint error = 0;
+
+\tswitch (request->req_type) {
+'''
+
+_GET_NEW = '''get(struct apple80211req *request)
+{
+\tstruct hakios_sta_state *state;
+\tint error = 0;
+
+\tswitch (request->req_type) {
+\tcase 51: {                              /* the country the radio is tuned for: the letters alone, three bytes */
+\t\tchar country[3] = { 'C', 'N', 0 };
+
+\t\treturn give(request, country, sizeof(country));
+\t}
+\tcase 14: {                              /* the phy mode: 11b/g/n/ac */
+\t\tstruct { uint32_t version, mode, pad; } answer = { .version = 1 };
+
+\t\treturn give(request, &answer, sizeof(answer));
+\t}
+\tcase 5:                                 /* powersave, the rate, the MCS set, the noise, the bounds and the rest */
+\tcase 8:                                 /* wifid reads before it calls the hardware healthy: nothing of it is known */
+\tcase 17:                                /* yet, so a zero of the size asked for is what it takes */
+\tcase 57:
+\tcase 96:
+\tcase 97:
+\tcase 106:
+\tcase 115: {
+\t\tuint8_t zero[256] = { 0 };
+
+\t\tif (request->req_len <= sizeof(zero)) {
+\t\t\trequest->req_val = 0;
+\t\t\treturn give(request, zero, request->req_len);
+\t\t}
+\t\tbreak;
+\t}
+'''
+
+_SET_OLD = '''\tcase 86:
+\t\treturn set_scan_multiple(request, said, said_size);
+\tdefault:
+\t\treturn EOPNOTSUPP;
+\t}
+'''
+
+_SET_NEW = '''\tcase 86:
+\t\treturn set_scan_multiple(request, said, said_size);
+\tdefault:
+\t\t/* wifid sets a good many things the stand-in keeps no use for: take them and say nothing */
+\t\tsnprintf(said, said_size, " (not kept)");
+\t\treturn 0;
+\t}
+'''
+
+_ap = os.path.join(_pdir, 'hakios.apple80211.c')
+if not os.path.exists(_ap):
+    print('k50: no hakios.apple80211.c in', _pdir)
+else:
+    _a = open(_ap).read()
+    if 'the country the radio is tuned for' in _a:
+        print('k50: apple80211 already answers')
+    else:
+        _hit = 0
+        if _GET_OLD in _a:
+            _a = _a.replace(_GET_OLD, _GET_NEW, 1)
+            _hit += 1
+        if _SET_OLD in _a:
+            _a = _a.replace(_SET_OLD, _SET_NEW, 1)
+            _hit += 1
+        if _hit:
+            open(_ap, 'w').write(_a)
+            print('k50: apple80211 answers the country code, the phy mode and the rest (%d)' % _hit)
+        else:
+            print('k50: apple80211 patterns missing')
