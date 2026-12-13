@@ -127,6 +127,7 @@ jobs:
           set -uo pipefail
           D="$RUNNER_TEMP/w/mesa-air"
           cd "$D/mesa"
+          echo '=== pc-ios dir ==='; ls -la "$D/pc-ios" "$D/drm-ios-link" 2>&1 || true; cat "$D/pc-ios/libdrm.pc" 2>&1 || true
           echo '=== pkg-config libdrm ==='
           PKG_CONFIG_PATH="$D/pc-ios" pkg-config --modversion libdrm || echo "pkg-config cannot see libdrm"
           PKG_CONFIG_PATH="$D/pc-ios" pkg-config --cflags --libs libdrm || true
@@ -145,6 +146,7 @@ jobs:
           GPU_EAGL_VENV: ${{ runner.temp }}/venv
           GPU_EAGL_CROSS: ${{ runner.temp }}/w/ios-hw.cross
           BERGAMOTA_GPU: ${{ runner.temp }}/bergamota/gpu
+          PKG_CONFIG_PATH: ${{ runner.temp }}/w/mesa-air/pc-ios
           JOBS: '3'
         run: |
           set -euo pipefail
