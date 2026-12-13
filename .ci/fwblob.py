@@ -808,3 +808,73 @@ else:
     if hit:
         open(_LXP, 'w').write(s)
         print('k60: lx_80211.c: %d edits' % hit)
+
+
+# ---- k62: what a scan result actually carries -----------------------------------------
+# The list in Settings shows nothing but "其他": wifid does ask for the results (58
+# SCAN_RESULT requests answered in the last run) and is handed 30 then 26 of them, so the
+# question is what is inside one. Two lines answer it:
+#   - lx_80211.c say_heard: the frames that were heard are said through lx_tell (printf in
+#     the driver never reaches the ring, which is why no "heard:" line has ever appeared),
+#     so the name taken out of each beacon is in the log;
+#   - hakios.apple80211.c give_network: what the result handed to wifid holds (name length
+#     and text, channel, frequency, signal, elements length).
+import glob as _glob2
+import os as _os2
+
+_LXP2 = None
+for _root in sorted(_glob2.glob('/tmp/src/UniXNU-raphael-*')):
+    _c = _os2.path.join(_root, 'wifi/lx/src/lx_80211.c')
+    if _os2.path.exists(_c):
+        _LXP2 = _c
+        break
+
+if _LXP2 is None:
+    print('k62: no lx_80211.c under /tmp/src')
+else:
+    t = open(_LXP2).read()
+    hit = 0
+    for _a, _b in (('\t\tprintf("lx: heard:', '\t\tlx_tell("lx: heard:'),
+                   ('\tprintf("lx: THE SCAN HEARD', '\tlx_tell("lx: THE SCAN HEARD')):
+        if _a in t:
+            t = t.replace(_a, _b, 1)
+            hit += 1
+    if hit:
+        open(_LXP2, 'w').write(t)
+    print('k62: lx_80211.c: %d edits' % hit)
+
+_AP2 = _os2.path.join(_pdir, 'hakios.apple80211.c')
+if not _os2.path.exists(_AP2):
+    print('k62: no hakios.apple80211.c in', _pdir)
+else:
+    a = open(_AP2).read()
+    _OLD2 = ('\terror = give(request, result, sizeof(*result));\n'
+             '\tkfree_data(result, sizeof(*result));\n'
+             '\treturn error;\n'
+             '}\n')
+    _NEW2 = ('\t{	/* k62: what the list is handed, so that a nameless result shows in the log */\n'
+             '\t\tstatic unsigned said_result;\n'
+             '\t\tchar shown[33];\n'
+             '\t\tunsigned n;\n'
+             '\n'
+             '\t\tif (said_result < 96) {\n'
+             '\t\t\tsaid_result++;\n'
+             '\t\t\tfor (n = 0; n < result->ssid_length && n < sizeof(shown) - 1; n++) {\n'
+             '\t\t\t\tshown[n] = result->ssid[n] >= 0x20 && result->ssid[n] < 0x7f ? (char)result->ssid[n] : \'?\';' '\n'
+             '\t\t\t}\n'
+             '\t\t\tshown[n] = 0;\n'
+             '\t\t\tprintf("apple80211: result %u: name %u \\"%s\\" ch %u (%u MHz) %d dBm elems %u\\n",\n'
+             '\t\t\t    said_result - 1, result->ssid_length, shown, result->channel.channel, bss->frequency, result->rssi,\n'
+             '\t\t\t    result->elements_length);\n'
+             '\t\t}\n'
+             '\t}\n'
+             '\terror = give(request, result, sizeof(*result));\n'
+             '\tkfree_data(result, sizeof(*result));\n'
+             '\treturn error;\n'
+             '}\n')
+    if _OLD2 in a and 'said_result' not in a:
+        a = a.replace(_OLD2, _NEW2, 1)
+        open(_AP2, 'w').write(a)
+        print('k62: hakios.apple80211.c: 1 edit')
+    else:
+        print('k62: the result handover is not where it should be')
