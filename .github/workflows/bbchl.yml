@@ -20,8 +20,9 @@ jobs:
             -dynamiclib -fobjc-arc -O2 -Wall \
             -framework Foundation -framework Metal -framework CoreFoundation \
             -o out/bbchl.dylib tools/bbchl/bbchl.m
+          xcrun strip -x out/bbchl.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
           ls -l out/bbchl.dylib
-          xcrun --sdk iphoneos otool -l out/bbchl.dylib | grep -A3 LC_LOAD || true
 
       - name: Patch backboardd
         run: |
