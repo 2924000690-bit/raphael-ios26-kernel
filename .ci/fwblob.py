@@ -355,16 +355,20 @@ _MARK = "SWEET SERR"
 _SLEH = """diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -549,8 +549,9 @@
+@@ -549,8 +549,13 @@
  __dead2 __unused
  static void
  arm64_implementation_specific_error(arm_saved_state_t *state, uint64_t esr, vm_offset_t far)
  {
++	extern unsigned sweet_err_taken;
++	extern vm_offset_t sweet_last_far;
++	arm_saved_state64_t *sst = saved_state64(state);
 -#pragma unused (state, esr, far)
--\tpanic_plain("Unhandled implementation specific error\\n");
-+#pragma unused (state)
-+\tpanic_plain("Unhandled implementation specific error (esr 0x%llx far 0x%llx)\\n",
-+\t    (unsigned long long)esr, (unsigned long long)far);
+-	panic_plain("Unhandled implementation specific error\\n");
++	panic_plain("Unhandled implementation specific error (esr 0x%llx far 0x%llx taken %u last 0x%llx pc 0x%llx lr 0x%llx)\\n",
++	    (unsigned long long)esr, (unsigned long long)far, sweet_err_taken,
++	    (unsigned long long)sweet_last_far,
++	    (unsigned long long)sst->pc, (unsigned long long)sst->lr);
  }
  
 """
@@ -372,27 +376,31 @@ _SLEH = """diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 _PIO = """diff --git a/iokit/Kernel/IOPlatformIO.cpp b/iokit/Kernel/IOPlatformIO.cpp
 --- a/iokit/Kernel/IOPlatformIO.cpp
 +++ b/iokit/Kernel/IOPlatformIO.cpp
-@@ -54,9 +54,17 @@
+@@ -54,9 +54,20 @@
++
++extern "C" {
++unsigned sweet_err_taken = 0;
++vm_offset_t sweet_last_far = 0;
++}
++
  bool
  PE_handle_platform_error(vm_offset_t far)
  {
-+\tstatic unsigned sweet_taken;
- \tif (platformIOProvider == NULL) {
+-\tif (platformIOProvider == NULL) {
 -\t\treturn false;
 -\t} else {
 -\t\treturn platformIOProvider->handlePlatformError(far);
 -\t}
-+\t\tif (sweet_taken >= 256) {
-+\t\t\treturn false;\t\t/* (too many: something is very wrong) */
-+\t\t}
-+\t\tif (sweet_taken < 8) {
-+\t\t\tprintf("SWEET SERR: external abort at 0x%llx, no platform-io driver: taken\\n",
-+\t\t\t    (unsigned long long)far);
-+\t\t}
-+\t\tsweet_taken++;
-+\t\treturn true;
++\tif (sweet_err_taken >= 65536) {
++\t\treturn false;\t\t/* (too many: something is very wrong) */
 +\t}
-+\treturn platformIOProvider->handlePlatformError(far);
++\tif (sweet_err_taken < 8) {
++\t\tprintf("SWEET SERR: external abort at 0x%llx, provider %p: taken\\n",
++\t\t    (unsigned long long)far, platformIOProvider);
++\t}
++\tsweet_err_taken++;
++\tsweet_last_far = far;
++\treturn true;
  }
 """
 
