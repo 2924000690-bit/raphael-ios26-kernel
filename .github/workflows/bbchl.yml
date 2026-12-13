@@ -45,7 +45,7 @@ jobs:
         run: |
           python3 tools/bbchl/stripflags.py out/backboardd.raw
           python3 tools/bbchl/finalize.py out/backboardd.raw out/backboardd.patched 1365200 \
-            out/bbchl.dylib out/bbchl.padded 68576
+            out/bbchl.dylib out/bbchl.padded -1
 
       - uses: actions/upload-artifact@v4
         if: always()
