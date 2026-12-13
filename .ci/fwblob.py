@@ -878,3 +878,28 @@ else:
         print('k62: hakios.apple80211.c: 1 edit')
     else:
         print('k62: the result handover is not where it should be')
+
+
+# ---- k63: let the GPU say how busy it is ----------------------------------------------
+# 0184 prints "SWEET GPU: submit N" only for the first eight submissions, so the log says
+# nothing about whether the GPU is fed at 10 frames a second or a thousand. Printing every
+# 600th instead (same one line, same hunk) puts a tick between two "SWEET FB: stats" lines
+# from which the submission rate, the ring backlog (WPTR against RPTR) and the fence number
+# can be read off.
+import os as _os3
+
+_GP = _os3.path.join(_pdir, 'zz-bergamota-0184-beryllium-gpu-a630-debug-selector.patch')
+if not _os3.path.exists(_GP):
+    print('k63: no 0184 patch in', _pdir)
+else:
+    g = open(_GP).read()
+    _OLD3 = '+\tif (a630_dev.submissions <= 8 || gpu_r(A6XX_CP_RB_WPTR) != ring_wptr) {'
+    _NEW3 = '+\tif (a630_dev.submissions <= 8 || (a630_dev.submissions % 600) == 0 || gpu_r(A6XX_CP_RB_WPTR) != ring_wptr) {'
+    if _NEW3 in g:
+        print('k63: already in')
+    elif _OLD3 in g:
+        g = g.replace(_OLD3, _NEW3, 1)
+        open(_GP, 'w').write(g)
+        print('k63: 0184: every 600th submission is said')
+    else:
+        print('k63: the submission line is not where it should be')
