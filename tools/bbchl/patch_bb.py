@@ -21,7 +21,7 @@ for _ in range(ncmds):
         for _ in range(nsects):
             fo = struct.unpack_from('<I', d, so + 48)[0]
             sz = struct.unpack_from('<Q', d, so + 40)[0]
-            if sz and (first is None or fo < first):
+            if sz and fo and (first is None or fo < first):
                 first = fo
             so += 80
     off += cs
