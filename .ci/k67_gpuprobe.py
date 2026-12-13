@@ -8,7 +8,7 @@ import os
 import sys
 
 root = sys.argv[1]
-p = os.path.join(root, 'bsd', 'dev', 'sweet_a630.c')
+p = os.path.join(root, 'iokit', 'Kernel', 'arm', 'SweetAdreno.cpp')
 s = open(p, encoding='utf-8', errors='surrogateescape').read()
 
 MARK = 'SWEET GPU: open pid='
