@@ -1,0 +1,47 @@
+name: bbchl
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build loader
+        run: |
+          mkdir -p out
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
+            -dynamiclib -fobjc-arc -O2 -Wall \
+            -framework Foundation -framework Metal -framework CoreFoundation \
+            -o out/bbchl.dylib tools/bbchl/bbchl.m
+          ls -l out/bbchl.dylib
+          xcrun --sdk iphoneos otool -l out/bbchl.dylib | grep -A3 LC_LOAD || true
+
+      - name: Patch backboardd
+        run: |
+          python3 tools/bbchl/patch_bb.py tools/bbchl/backboardd.orig out/backboardd.raw \
+            "/private/var/tmp/coreui-iconlayerstack-95B139AF-3DC1-4698-B1E6-20500FB786AD-235-000000008655392A.car" \
+            1365200
+
+      - name: Ad-hoc sign
+        run: |
+          /usr/bin/codesign --force --sign - --timestamp=none \
+            --preserve-metadata=entitlements,requirements,flags out/backboardd.raw
+          /usr/bin/codesign -dv --verbose=4 out/backboardd.raw 2>&1 | head -20 || true
+          ls -l out/backboardd.raw
+
+      - name: Finalize and report
+        run: |
+          python3 tools/bbchl/finalize.py out/backboardd.raw out/backboardd.patched 1365200 \
+            out/bbchl.dylib out/bbchl.padded 25024
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bbchl
+          path: out/
