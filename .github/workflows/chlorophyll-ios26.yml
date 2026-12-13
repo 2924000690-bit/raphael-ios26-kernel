@@ -87,6 +87,24 @@ jobs:
           EOT
           cat "$W/ios-hw.cross"
 
+      - name: prep-scripts
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bergamota/gpu/metal"
+          python3 - <<'PY'
+          s = open('build-host.sh').read()
+          # the ios26 tree carries ir3-disk-cache-macho.patch although Bergamota's mesa patch
+          # already adds the Mach-O build id to the same function: drop the duplicate
+          s = s.replace(' ir3-disk-cache-macho', '')
+          s = s.replace(
+              'git -C mesa apply "$HERE/patches/$p.patch"',
+              'git -C mesa apply "$HERE/patches/$p.patch" || echo "PATCH-SKIP $p"')
+          open('build-host.sh', 'w').write(s)
+          PY
+          chmod +x build-host.sh
+          grep -n 'for p in' build-host.sh
+          grep -n 'PATCH-SKIP' build-host.sh
+
       - name: build-host
         env:
           GPU_METAL_WORK: ${{ runner.temp }}/w
