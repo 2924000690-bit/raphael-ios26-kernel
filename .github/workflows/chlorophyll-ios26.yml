@@ -139,7 +139,8 @@ jobs:
           echo '=== mesa/meson.build, ios ==='
           grep -n "ios\|freedreno" meson.build | head -30 || true
 
-      - name: build-ios        env:
+      - name: build-ios
+        env:
           GPU_METAL_WORK: ${{ runner.temp }}/w
           GPU_EAGL_VENV: ${{ runner.temp }}/venv
           GPU_EAGL_CROSS: ${{ runner.temp }}/w/ios-hw.cross
