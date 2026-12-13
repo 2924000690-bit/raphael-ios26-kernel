@@ -87,34 +87,39 @@ jobs:
           EOT
           cat "$W/ios-hw.cross"
 
-      - name: prep-scripts
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP/bergamota/gpu/metal"
-          python3 - <<'PY'
-          s = open('build-host.sh').read()
-          # the ios26 tree carries ir3-disk-cache-macho.patch although Bergamota's mesa patch
-          # already adds the Mach-O build id to the same function: drop the duplicate
-          s = s.replace(' ir3-disk-cache-macho', '')
-          s = s.replace(
-              'git -C mesa apply "$HERE/patches/$p.patch"',
-              'git -C mesa apply "$HERE/patches/$p.patch" || echo "PATCH-SKIP $p"')
-          open('build-host.sh', 'w').write(s)
-          PY
-          chmod +x build-host.sh
-          grep -n 'for p in' build-host.sh
-          grep -n 'PATCH-SKIP' build-host.sh
-
-      - name: build-host
+      - name: prepare-mesa
         env:
           GPU_METAL_WORK: ${{ runner.temp }}/w
-          GPU_EAGL_VENV: ${{ runner.temp }}/venv
           BERGAMOTA_GPU: ${{ runner.temp }}/bergamota/gpu
           JOBS: '3'
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/bergamota/gpu/metal"
-          ./build-host.sh
+          HERE="$RUNNER_TEMP/bergamota/gpu/metal"
+          BG="$RUNNER_TEMP/bergamota/gpu"
+          D="$RUNNER_TEMP/w/mesa-air"
+          mkdir -p "$D/pc" "$D/drm-host"
+          cd "$D"
+          if [ ! -d mesa ]; then
+            git clone -q --shared "$HERE/mesa" mesa
+            git -C mesa apply "$BG/eagl/mesa/bergamota-mesa-25.0.7.patch"
+            sed -i '' "s/host_machine.system() == 'darwin' and host_machine.subsystem() == 'ios' and get_option/host_machine.system() == 'darwin' and get_option/" mesa/meson.build
+            for p in air-frontend air-ir3 ir3-round-default ir3-shift-split ir3-ssbo-subdword fd-bo-cache-keep fd-bo-cache-skip-busy fd-bo-new-purge-retry fd6-fb-barrier-reorder ir3-context-error-return ir3-disk-cache-macho fd-screen-trim; do
+              if git -C mesa apply "$HERE/patches/$p.patch" 2>/dev/null; then echo "applied $p"; else echo "SKIP $p (already in the tree)"; fi
+            done
+            mkdir -p mesa/src/compiler/air
+            for f in "$HERE"/air/*; do ln -sf "$f" "mesa/src/compiler/air/$(basename "$f")"; done
+          fi
+          clang -arch arm64 -O1 -dynamiclib -install_name "$D/drm-host/libdrm.2.dylib" -I"$HERE/libdrm/include/drm" -I"$HERE/libdrm" \
+            "$BG/freedreno-sweet/sweet_drm.c" -o "$D/drm-host/libdrm.2.dylib" -framework IOKit -framework CoreFoundation
+          ln -sf libdrm.2.dylib "$D/drm-host/libdrm.dylib"
+          cat > "$D/pc/libdrm.pc" <<EOP
+          Name: libdrm
+          Description: host stand-in
+          Version: 2.4.124
+          Cflags: -I$HERE/libdrm/include/drm -I$HERE/libdrm
+          Libs: -L$D/drm-host -ldrm
+          EOP
+          ls -l mesa/src/compiler/air | head -5
           df -h /
 
       - name: build-ios
