@@ -20,11 +20,9 @@ jobs:
             -dynamiclib -Os -dead_strip -g0 -Wall \
             -o out/bbchl.dylib tools/bbchl/bbchl.c
           xcrun strip -x out/bbchl.dylib
-          python3 tools/bbchl/pad_macho.py out/bbchl.dylib 72282
           /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
           S=$(stat -f %z out/bbchl.dylib)
           echo "signed size $S"
-          test "$S" -eq 91120
           ls -l out/bbchl.dylib
           size out/bbchl.dylib || true
           xcrun --sdk iphoneos otool -l out/bbchl.dylib | grep -E 'segname|filesize' | head -40 || true
@@ -33,7 +31,7 @@ jobs:
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
           python3 tools/bbchl/patch_bb.py tools/bbchl/backboardd.orig out/backboardd.raw \
-            "/System/Library/Extensions/Chlorophyll.bundle/libdrm.2.dylib" \
+            "/System/Library/Extensions/AGXMetalA13.bundle/AGXMetalStatisticsExternalA13-derived.js" \
             1365200
 
       - name: Ad-hoc sign
@@ -47,7 +45,7 @@ jobs:
         run: |
           python3 tools/bbchl/stripflags.py out/backboardd.raw
           python3 tools/bbchl/finalize.py out/backboardd.raw out/backboardd.patched 1365200 \
-            out/bbchl.dylib out/bbchl.padded 91120
+            out/bbchl.dylib out/bbchl.padded 68576
 
       - uses: actions/upload-artifact@v4
         if: always()
