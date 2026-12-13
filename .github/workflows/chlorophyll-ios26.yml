@@ -122,8 +122,24 @@ jobs:
           ls -l mesa/src/compiler/air | head -5
           df -h /
 
-      - name: build-ios
-        env:
+      - name: probe-mesa
+        run: |
+          set -uo pipefail
+          D="$RUNNER_TEMP/w/mesa-air"
+          cd "$D/mesa"
+          echo '=== pkg-config libdrm ==='
+          PKG_CONFIG_PATH="$D/pc-ios" pkg-config --modversion libdrm || echo "pkg-config cannot see libdrm"
+          PKG_CONFIG_PATH="$D/pc-ios" pkg-config --cflags --libs libdrm || true
+          echo '=== src/freedreno/meson.build ==='
+          grep -n "kmds\|libdrm\|subdir(" src/freedreno/meson.build || true
+          echo '=== src/freedreno/drm/meson.build ==='
+          grep -n "libfreedreno_drm\|dependency" src/freedreno/drm/meson.build || true
+          echo '=== drivers/freedreno 260-300 ==='
+          sed -n '260,300p' src/gallium/drivers/freedreno/meson.build
+          echo '=== mesa/meson.build, ios ==='
+          grep -n "ios\|freedreno" meson.build | head -30 || true
+
+      - name: build-ios        env:
           GPU_METAL_WORK: ${{ runner.temp }}/w
           GPU_EAGL_VENV: ${{ runner.temp }}/venv
           GPU_EAGL_CROSS: ${{ runner.temp }}/w/ios-hw.cross
