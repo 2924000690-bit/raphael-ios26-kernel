@@ -1,6 +1,6 @@
-# build failure 49101671005
+# build failure 49102117174
 
-sha: d33b58f0508009a80b77cba727fb74b55ae4f29c
+sha: eee2c90cdf2773b13e0ded0706ad209e704b7880
 
 ## compile errors
 ```
@@ -66,5 +66,5 @@ error: osfmk/vm/vm_resident.c: patch does not apply
 /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zzz-hfsinc-once.patch:20: trailing whitespace.
 			if (0) printf("hfs_mark_inconsistent: Runtime corruption detected on %s, fsck will be forced on next mount.\n", 
 warning: 1 line adds whitespace errors.
-k67: anchor count 0, not instrumenting
+k67: initWithTask definition not found
 ```
