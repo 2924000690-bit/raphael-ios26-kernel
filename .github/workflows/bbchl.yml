@@ -35,12 +35,13 @@ jobs:
       - name: Ad-hoc sign
         run: |
           /usr/bin/codesign --force --sign - --timestamp=none \
-            --flags=0x2 --entitlements out/ents.plist out/backboardd.raw
+            --preserve-metadata=entitlements,requirements out/backboardd.raw
           /usr/bin/codesign -dv --verbose=4 out/backboardd.raw 2>&1 | head -20 || true
           ls -l out/backboardd.raw
 
       - name: Finalize and report
         run: |
+          python3 tools/bbchl/stripflags.py out/backboardd.raw
           python3 tools/bbchl/finalize.py out/backboardd.raw out/backboardd.patched 1365200 \
             out/bbchl.dylib out/bbchl.padded 91285
 
