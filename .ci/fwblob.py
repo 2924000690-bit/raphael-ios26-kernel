@@ -278,3 +278,54 @@ else:
         print('k52: scan already listens only')
     else:
         print('k52: passive anchor missing')
+
+
+
+# --- k53: normal power-off (halt) resets the SoC instead of hanging ----------
+# iOS 26's shutdown issues reboot(2, RB_HALT): halt_all_cpus() calls
+# PEHaltRestart(kPEHaltCPU), which SweetPlatformExpert::haltRestart falls
+# through to the stock path, so nothing resets the SoC and the machine spins.
+# PEHaltRestartInternal's 30 s "Halt/Restart Timed Out" watch then panics into
+# an SError ("SWEET EARLY PANIC: Unhandled implementation specific error").
+# iOS 18 never hit this because launchd used reboot(2, 0) = restart. Route the
+# halt type to the same real reset the restart path already uses, matching the
+# iOS 18 shutdown fix.
+_HALT_OLD = ('+\tcase kPERestartCPU:\n'
+             '+\t\t(void)sweet_reboot_restart(0);\n'
+             '+\t\tbreak;')
+_HALT_NEW = ('+\tcase kPEHaltCPU:\n'
+             '+\t\t(void)sweet_reboot_restart(0);\t/* k53: power off = reset, as on iOS 18 */\n'
+             '+\t\tbreak;\n'
+             '+\tcase kPERestartCPU:\n'
+             '+\t\t(void)sweet_reboot_restart(0);\n'
+             '+\t\tbreak;')
+
+# The hunk that carries haltRestart is @@ -34,6 +38,34 @@; adding three + lines
+# bumps its new-file count 34 -> 37, otherwise git apply rejects the hunk.
+_HALT_HUNK_OLD = '+38,34 @@ SweetPlatformExpert::start(IOService *provider)'
+_HALT_HUNK_NEW = '+38,37 @@ SweetPlatformExpert::start(IOService *provider)'
+
+import glob as _glob
+_halt_hit = False
+for _root in sorted(_glob.glob('dxb/patches/26.0')):
+    _bp = os.path.join(_root, 'zz-bergamota-0137-beryllium-reboot-mode.patch')
+    if not os.path.exists(_bp):
+        continue
+    _b = open(_bp, encoding='utf-8', errors='replace').read()
+    if '+\tcase kPEHaltCPU:' in _b:
+        print('k53: halt already resets')
+        _halt_hit = True
+        continue
+    if _HALT_OLD not in _b:
+        print('k53: halt anchor missing in', _bp)
+        continue
+    if _HALT_HUNK_OLD not in _b:
+        print('k53: halt hunk header missing in', _bp)
+        continue
+    _b = _b.replace(_HALT_OLD, _HALT_NEW, 1)
+    _b = _b.replace(_HALT_HUNK_OLD, _HALT_HUNK_NEW, 1)
+    open(_bp, 'w', encoding='utf-8').write(_b)
+    print('k53: halt resets the SoC')
+    _halt_hit = True
+if not _halt_hit:
+    raise SystemExit('k53: could not patch SweetPlatformExpert halt path')
