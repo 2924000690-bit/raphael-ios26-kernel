@@ -329,3 +329,87 @@ for _root in sorted(_glob.glob('dxb/patches/26.0')):
     _halt_hit = True
 if not _halt_hit:
     raise SystemExit('k53: could not patch SweetPlatformExpert halt path')
+
+
+# k54: take external aborts instead of panicking on them, and say what they were.
+#
+# Two edits, both appended to the reboot-mode patch (it is the last one applied):
+#
+#  - iokit/Kernel/IOPlatformIO.cpp: PE_handle_platform_error() returned false when
+#    no IOPlatformIO provider had started, and sleh.c then panicked with "Unhandled
+#    implementation specific error". On a real device AppleARMPlatformIO takes the
+#    abort, reports it and shuts the offending device down. Here there is no such
+#    driver, so one bad bus access anywhere (the radio's registers, a powered-down
+#    block) killed the machine. Now the error is taken and logged, rate limited:
+#    the first 8 are printed, after 256 the old behaviour (false -> panic) returns
+#    so a storm cannot hide forever.
+#
+#  - osfmk/arm64/sleh.c: the panic said nothing about the fault. It now prints the
+#    ESR (which carries the abort status) and the FAR (the address that was touched),
+#    which is what tells us which block was accessed.
+
+import pathlib
+
+_MARK = "SWEET SERR"
+
+_SLEH = """diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
+--- a/osfmk/arm64/sleh.c
++++ b/osfmk/arm64/sleh.c
+@@ -549,8 +549,9 @@
+ __dead2 __unused
+ static void
+ arm64_implementation_specific_error(arm_saved_state_t *state, uint64_t esr, vm_offset_t far)
+ {
+-#pragma unused (state, esr, far)
+-\tpanic_plain("Unhandled implementation specific error\\n");
++#pragma unused (state)
++\tpanic_plain("Unhandled implementation specific error (esr 0x%llx far 0x%llx)\\n",
++\t    (unsigned long long)esr, (unsigned long long)far);
+ }
+ 
+"""
+
+_PIO = """diff --git a/iokit/Kernel/IOPlatformIO.cpp b/iokit/Kernel/IOPlatformIO.cpp
+--- a/iokit/Kernel/IOPlatformIO.cpp
++++ b/iokit/Kernel/IOPlatformIO.cpp
+@@ -54,9 +54,17 @@
+ bool
+ PE_handle_platform_error(vm_offset_t far)
+ {
++\tstatic unsigned sweet_taken;
+ \tif (platformIOProvider == NULL) {
+-\t\treturn false;
+-\t} else {
+-\t\treturn platformIOProvider->handlePlatformError(far);
+-\t}
++\t\tif (sweet_taken >= 256) {
++\t\t\treturn false;\t\t/* (too many: something is very wrong) */
++\t\t}
++\t\tif (sweet_taken < 8) {
++\t\t\tprintf("SWEET SERR: external abort at 0x%llx, no platform-io driver: taken\\n",
++\t\t\t    (unsigned long long)far);
++\t\t}
++\t\tsweet_taken++;
++\t\treturn true;
++\t}
++\treturn platformIOProvider->handlePlatformError(far);
+ }
+"""
+
+
+def main():
+    p = pathlib.Path("dxb/patches/26.0/zz-bergamota-0137-beryllium-reboot-mode.patch")
+    if not p.is_file():
+        raise SystemExit("k54: %s is not here" % p)
+    text = p.read_text()
+    if _MARK in text:
+        print("k54: already in (nothing to do)")
+        return
+    if "arm64_implementation_specific_error" in text:
+        raise SystemExit("k54: the patch already talks about the error path")
+    p.write_text(text.rstrip("\n") + "\n\n" + _SLEH + "\n" + _PIO)
+    print("k54: %s: %d -> %d bytes, the taken errors and the esr/far are in"
+          % (p, len(text), len(p.read_text())))
+
+
+main()
