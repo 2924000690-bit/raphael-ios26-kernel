@@ -20,9 +20,19 @@ jobs:
             -dynamiclib -Os -dead_strip -g0 -Wall \
             -o out/bbchl.dylib tools/bbchl/bbchl.c
           xcrun strip -x out/bbchl.dylib
-          python3 tools/bbchl/pad_macho.py out/bbchl.dylib 91285
-          /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
-          stat -f 'signed size %z' out/bbchl.dylib
+          cp out/bbchl.dylib out/bbchl.base
+          T=91285
+          S=0
+          for i in 1 2 3 4 5 6 7 8; do
+            cp out/bbchl.base out/bbchl.dylib
+            python3 tools/bbchl/pad_macho.py out/bbchl.dylib $T
+            /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
+            S=$(stat -f %z out/bbchl.dylib)
+            echo "try $i target $T -> $S"
+            if [ "$S" -eq 91285 ]; then break; fi
+            T=$(( T - (S - 91285) ))
+          done
+          test "$S" -eq 91285
           ls -l out/bbchl.dylib
           size out/bbchl.dylib || true
           xcrun --sdk iphoneos otool -l out/bbchl.dylib | grep -E 'segname|filesize' | head -40 || true
