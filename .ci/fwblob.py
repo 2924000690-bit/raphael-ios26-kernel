@@ -371,6 +371,20 @@ _SLEH = """diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 +	    (unsigned long long)sst->pc, (unsigned long long)sst->lr);
  }
  
+@@ -605,6 +610,13 @@
+ #endif
+ 
+ 	(void)source;
++	{
++		extern unsigned sweet_err_taken;
++		if (sweet_err_taken < 65536) {
++			(void)PE_handle_platform_error(far);
++			return;
++		}
++	}
+ 	cpu_data_t *cdp = getCpuDatap();
+ 
+ 	if (PE_handle_platform_error(far)) {
 """
 
 _PIO = """diff --git a/iokit/Kernel/IOPlatformIO.cpp b/iokit/Kernel/IOPlatformIO.cpp
@@ -640,3 +654,5 @@ def main():
 
 
 main()
+
+# k59: take the abort in arm64_platform_error itself.
