@@ -658,24 +658,31 @@ main()
 # k59: take the abort in arm64_platform_error itself.
 
 
-# k60: the radio cannot be started a second time -- power off must not stop it ----
+# k60: the switch, and the scan that is never finished ---------------------------------
 #
-# k59 on the phone: turning Wi-Fi off and on again left the switch off.  The log
-# (k61log.txt) shows it exactly: "sets 19 (POWER) ... (power: off)" -> answered,
-# then "the interface is removed and the radio stopped", then every "sets 19
-# (POWER) ... (power: on)" runs station_up -> radio->ops->start -> -19 (ENODEV)
-# and posts power 0; wifid asks again a few hundred times a second for ever
-# (9000 starts in one run, 8999 of them -19).
+# k59 on the phone (log k61log.txt):
 #
-# host.c already says why: lx_start() brings the platform driver up once; after
-# lx_stop() (or the driver's own stop) the radio is no longer "powered"
-# (lx_os_radio_powered() false), so every hif call answers -ENODEV.  In this port
-# the radio is a one-shot: 45 s to come up, and it does not come up twice.
+#  1. "sets 19 (POWER) ... (power: off)" answered, "the interface is removed and the
+#     radio stopped", then every "sets 19 (POWER) ... (power: on)" runs station_up ->
+#     radio->ops->start -> -19 (ENODEV) and answers power 0.  wifid asks again a few
+#     hundred times a second, for ever: 9000 starts, 8999 of them -19, and the switch
+#     never came back.  host.c says why: lx_start() brings the platform driver up once;
+#     after a stop the radio is no longer "powered" (lx_os_radio_powered() false), so
+#     every hif call answers -ENODEV.  The radio is a one-shot in this port: 45 s to
+#     come up, and it does not come up twice.
+#     -> boundary_power() no longer stops it.  Off leaves the interface and the firmware
+#        as they are, drops the network and says so; the kernel side already refuses
+#        scans while sta_on is false (hakios_sta_ask_scan: ENETDOWN).
 #
-# So "off" no longer stops it.  boundary_power() leaves the interface and the
-# firmware as they are, drops the network and says so; the kernel side already
-# refuses scans while sta_on is false (hakios_sta_ask_scan: ENETDOWN), so nothing
-# is asked of a radio the switch calls off.
+#  2. the scan is asked for (41 channels, listening only: 0), hears 2 access points in
+#     10089 ms, and is "GIVEN UP" by k55's 10 s wait; the next SCAN_REQ answers -16
+#     (EBUSY) because ath10k still has that scan running: k55 set radio->scan = 3
+#     before the "if (radio->scan == 1)" that would have cancelled it, so
+#     cancel_hw_scan was never called.  And ath10k never said the scan was over --
+#     nothing in the log says whether it ever does.
+#     -> the wait is 20 s; the cancel is issued from a remembered flag (not from
+#        radio->scan, which is no longer 1 by then); and linuxkpi_ieee80211_scan_completed
+#        says when the driver does finish, and how long it took.
 
 import glob as _glob
 import os as _os
@@ -691,8 +698,11 @@ if _LXP is None:
     print('k60: no lx_80211.c under /tmp/src')
 else:
     s = open(_LXP).read()
+    hit = 0
+
+    # 1) off does not stop the radio
     if 'the radio stays up while the switch is off' in s:
-        print('k60: lx_80211.c already done')
+        print('k60: boundary_power already done')
     else:
         _OLD = '\tstation_down(radio);\n\treturn (0);\n}'
         _NEW = ('\t/*\n'
@@ -706,5 +716,95 @@ else:
                 '\treturn (0);\n}')
         if s.count(_OLD) != 1:
             raise SystemExit('k60: boundary_power is not where it should be (%d matches)' % s.count(_OLD))
-        open(_LXP, 'w').write(s.replace(_OLD, _NEW, 1))
-        print('k60: boundary_power keeps the radio up')
+        s = s.replace(_OLD, _NEW, 1)
+        hit += 1
+
+    # 2) the wait is 20 s, and a scan that runs out is cancelled from a remembered flag
+    _OLD = ('\tif (ret == 0) {\n'
+            '\t\tlx_os_lock();\n'
+            '\t\twhile (radio->scan == 1 && lx_os_nanoseconds() - began < 10000000000ull) {\n'
+            '\t\t\tlx_os_sleep(&radio->scan, 100 * 1000000ull);\n'
+            '\t\t}\n'
+            '\t\tif (radio->scan == 1) {\n'
+            '\t\t\tradio->scan = 3;\t/* k55: not left "scanning" for ever when the driver is silent */\n'
+            '\t\t}\n'
+            '\t\tlx_os_unlock();')
+    _NEW = ('\tif (ret == 0) {\n'
+            '\t\tbool silent;\n'
+            '\n'
+            '\t\tlx_os_lock();\n'
+            '\t\twhile (radio->scan == 1 && lx_os_nanoseconds() - began < 20000000000ull) {\n'
+            '\t\t\tlx_os_sleep(&radio->scan, 100 * 1000000ull);\n'
+            '\t\t}\n'
+            '\t\tsilent = radio->scan == 1;\n'
+            '\t\tif (silent) {\n'
+            '\t\t\tradio->scan = 3;\t/* k55: not left "scanning" for ever when the driver is silent */\n'
+            '\t\t}\n'
+            '\t\tlx_os_unlock();')
+    if _OLD in s:
+        s = s.replace(_OLD, _NEW, 1)
+        hit += 1
+    else:
+        print('k60: the 10 s wait is not where it should be')
+
+    _OLD = '\t\tif (radio->scan == 1 && radio->ops->cancel_hw_scan != NULL) {'
+    _NEW = ('\t\t/* k60: from the flag: radio->scan is 3 by now, and the scan was left running,\n'
+            '\t\t * so the next one was refused with EBUSY (-16) */\n'
+            '\t\tif (silent && radio->ops->cancel_hw_scan != NULL) {')
+    if _OLD in s:
+        s = s.replace(_OLD, _NEW, 1)
+        hit += 1
+    else:
+        print('k60: the cancel is not where it should be')
+
+    # 3) say when the driver finishes a scan, and how long it took
+    _OLD = ('/* The driver\'s word that the scan it was asked for is over. */\n'
+            'void\n'
+            'linuxkpi_ieee80211_scan_completed(struct ieee80211_hw *hw, struct cfg80211_scan_info *info)\n'
+            '{\n'
+            '\tstruct lx_radio *radio = radio_of(hw);\n'
+            '\n'
+            '\tlx_os_lock();\n'
+            '\tradio->scan = info != NULL && info->aborted ? 3 : 2;\n'
+            '\tlx_os_wakeup(&radio->scan);\n'
+            '\tlx_os_unlock();\n'
+            '}')
+    _NEW = ('/* The driver\'s word that the scan it was asked for is over. */\n'
+            'static unsigned long long scan_began;\n'
+            'void\n'
+            'linuxkpi_ieee80211_scan_completed(struct ieee80211_hw *hw, struct cfg80211_scan_info *info)\n'
+            '{\n'
+            '\tstruct lx_radio *radio = radio_of(hw);\n'
+            '\tbool aborted = info != NULL && info->aborted;\n'
+            '\tunsigned long long since = scan_began != 0 ? (lx_os_nanoseconds() - scan_began) / 1000000ull : 0;\n'
+            '\n'
+            '\tlx_os_lock();\n'
+            '\tradio->scan = aborted ? 3 : 2;\n'
+            '\tlx_os_wakeup(&radio->scan);\n'
+            '\tlx_os_unlock();\n'
+            '\t/* k60: nothing said before whether the driver ever finishes a scan */\n'
+            '\tlx_tell("lx: the driver says the scan is over (%s), %llu ms after it was asked\\n",\n'
+            '\t    aborted ? "aborted" : "done", since);\n'
+            '}')
+    if _OLD in s:
+        s = s.replace(_OLD, _NEW, 1)
+        hit += 1
+    else:
+        print('k60: the scan_completed hook is not where it should be')
+
+    _OLD = ('\tradio->scan = 1;\n'
+            '\tradio->frames = radio->others = radio->heard_count = radio->heard_lost = 0;\n'
+            '\tbegan = lx_os_nanoseconds();')
+    _NEW = ('\tradio->scan = 1;\n'
+            '\tradio->frames = radio->others = radio->heard_count = radio->heard_lost = 0;\n'
+            '\tbegan = lx_os_nanoseconds();\n'
+            '\tscan_began = began;\t/* k60: for the line that says when the driver finishes */')
+    if _OLD in s:
+        s = s.replace(_OLD, _NEW, 1)
+        hit += 1
+    else:
+        print('k60: the scan start is not where it should be')
+
+    if hit:
+        open(_LXP, 'w').write(s)
+        print('k60: lx_80211.c: %d edits' % hit)
