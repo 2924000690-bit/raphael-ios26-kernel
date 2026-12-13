@@ -34,7 +34,7 @@ jobs:
       - name: Ad-hoc sign
         run: |
           /usr/bin/codesign --force --sign - --timestamp=none \
-            --preserve-metadata=entitlements,requirements,flags out/backboardd.raw
+            --preserve-metadata=entitlements,requirements out/backboardd.raw
           /usr/bin/codesign -dv --verbose=4 out/backboardd.raw 2>&1 | head -20 || true
           ls -l out/backboardd.raw
 
