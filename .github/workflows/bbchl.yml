@@ -17,7 +17,7 @@ jobs:
         run: |
           mkdir -p out
           xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
-            -dynamiclib -Os -dead_strip -fno-embed-bitcode -Wall \
+            -dynamiclib -Os -dead_strip -g0 -Wall \
             -o out/bbchl.dylib tools/bbchl/bbchl.c
           xcrun strip -x out/bbchl.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
@@ -28,7 +28,7 @@ jobs:
       - name: Patch backboardd
         run: |
           python3 tools/bbchl/patch_bb.py tools/bbchl/backboardd.orig out/backboardd.raw \
-            "/private/var/tmp/coreui-iconlayerstack-95B139AF-3DC1-4698-B1E6-20500FB786AD-235-000000008655392A.car" \
+            "/System/Library/Extensions/AGXGPURawCounterBundle.bundle/AGXMetalStatisticsExternalA13-derived.js" \
             1365200
 
       - name: Ad-hoc sign
@@ -41,7 +41,7 @@ jobs:
       - name: Finalize and report
         run: |
           python3 tools/bbchl/finalize.py out/backboardd.raw out/backboardd.patched 1365200 \
-            out/bbchl.dylib out/bbchl.padded 25024
+            out/bbchl.dylib out/bbchl.padded 91285
 
       - uses: actions/upload-artifact@v4
         if: always()
