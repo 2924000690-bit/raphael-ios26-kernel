@@ -20,7 +20,9 @@ jobs:
             -dynamiclib -Os -dead_strip -g0 -Wall \
             -o out/bbchl.dylib tools/bbchl/bbchl.c
           xcrun strip -x out/bbchl.dylib
+          truncate -s 91285 out/bbchl.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
+          stat -f 'signed size %z' out/bbchl.dylib
           ls -l out/bbchl.dylib
           size out/bbchl.dylib || true
           xcrun --sdk iphoneos otool -l out/bbchl.dylib | grep -E 'segname|filesize' | head -40 || true
