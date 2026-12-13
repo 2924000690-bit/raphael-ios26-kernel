@@ -138,7 +138,10 @@ jobs:
           echo '=== drivers/freedreno 260-300 ==='
           sed -n '260,300p' src/gallium/drivers/freedreno/meson.build
           echo '=== mesa/meson.build, ios ==='
-          grep -n "ios\|freedreno" meson.build | head -30 || true
+          grep -n "system_has_kms_drm" meson.build || true
+          sed -n '195,240p' meson.build
+          echo '=== src/freedreno 1-30 ==='
+          sed -n '1,30p' src/freedreno/meson.build
 
       - name: build-ios
         env:
