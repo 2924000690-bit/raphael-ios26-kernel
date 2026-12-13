@@ -17,11 +17,13 @@ jobs:
         run: |
           mkdir -p out
           xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
-            -dynamiclib -Os -dead_strip -Wall \
+            -dynamiclib -Os -dead_strip -fno-embed-bitcode -Wall \
             -o out/bbchl.dylib tools/bbchl/bbchl.c
           xcrun strip -x out/bbchl.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
           ls -l out/bbchl.dylib
+          size out/bbchl.dylib || true
+          xcrun --sdk iphoneos otool -l out/bbchl.dylib | grep -E 'segname|filesize' | head -40 || true
 
       - name: Patch backboardd
         run: |
@@ -42,6 +44,7 @@ jobs:
             out/bbchl.dylib out/bbchl.padded 25024
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: bbchl
           path: out/
