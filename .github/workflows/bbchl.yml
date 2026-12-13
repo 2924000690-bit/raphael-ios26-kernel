@@ -20,7 +20,7 @@ jobs:
             -dynamiclib -Os -dead_strip -g0 -Wall \
             -o out/bbchl.dylib tools/bbchl/bbchl.c
           xcrun strip -x out/bbchl.dylib
-          truncate -s 91285 out/bbchl.dylib
+          python3 tools/bbchl/pad_macho.py out/bbchl.dylib 91285
           /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
           stat -f 'signed size %z' out/bbchl.dylib
           ls -l out/bbchl.dylib
