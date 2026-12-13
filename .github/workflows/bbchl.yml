@@ -27,6 +27,7 @@ jobs:
 
       - name: Patch backboardd
         run: |
+          /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
           python3 tools/bbchl/patch_bb.py tools/bbchl/backboardd.orig out/backboardd.raw \
             "/System/Library/Extensions/AGXMetalA13.bundle/AGXMetalStatisticsExternalA13-derived.js" \
             1365200
@@ -34,7 +35,7 @@ jobs:
       - name: Ad-hoc sign
         run: |
           /usr/bin/codesign --force --sign - --timestamp=none \
-            --preserve-metadata=entitlements,requirements out/backboardd.raw
+            --flags=0x2 --entitlements out/ents.plist out/backboardd.raw
           /usr/bin/codesign -dv --verbose=4 out/backboardd.raw 2>&1 | head -20 || true
           ls -l out/backboardd.raw
 
