@@ -413,3 +413,156 @@ def main():
 
 
 main()
+
+
+# k55: the station must not be left "scanning" for ever, a scan that failed must
+# not look like one in progress, the power state must follow the radio, and the
+# lines that say whether the scan ran must reach the log.
+#
+# The boot-time story so far: set_scan is reached (k51), the scan thread runs,
+# then the machine dies in an external abort. Nothing in the log says how far the
+# scan got, because lx_80211.c says everything through printf, which lx.h calls
+# out as "a line that is always said (printf: may be kept back)". Only lx_tell
+# reaches the sweet log, which is why there is not one "THE DRIVER IS ASKED TO
+# SCAN" in any run.
+#
+# Four fixes, all in the sources the build compiles:
+#
+#  1. lx_80211.c station_scan: radio->scan = 1 is set before hw_scan and cleared
+#     only by the driver's scan_completed (2 or 3). When hw_scan fails outright, or
+#     when the 40 s wait runs out, it stays 1 -- and boundary_state() reports
+#     HAKIOS_STA_SCANNING for the rest of the run, so wifid never asks again.
+#     Now: a failed hw_scan clears it, a timed out wait marks it 3 (given up), and
+#     the wait is 10 s instead of 40 (wifid's own scan timeout is a few seconds,
+#     and the station thread does one thing at a time, so 40 s starved join/power).
+#  2. lx_80211.c: the six lines of the station and scan path go through lx_tell.
+#  3. hakios.sta.c: sta_on was set when the power request was queued, not when the
+#     radio took it. get(19) POWER then answered "on" over a radio that never came
+#     up, and ask_scan let the scan through to registers that were not powered.
+#     It is now set in sta_runs, from power()'s result.
+#  4. hakios.apple80211.c set_scan: dump 40 bytes of the iOS 26 request instead of
+#     24, so the next run pins down where scan_type and channel_count sit.
+
+import os
+
+_LX = None
+for _root in sorted(__import__('glob').glob('/tmp/src/UniXNU-raphael-*')):
+    _cand = os.path.join(_root, 'wifi/lx/src/lx_80211.c')
+    if os.path.exists(_cand):
+        _LX = _cand
+        break
+
+if _LX is None:
+    print('k55: no lx_80211.c under /tmp/src')
+else:
+    s = open(_LX).read()
+    if 'k55' in s:
+        print('k55: lx_80211.c already done')
+    else:
+        hit = 0
+        # 1) a failed hw_scan is not a scan in progress
+        _A_OLD = ('\tkfree(request);\n'
+                  '\treturn (ret != 0 ? -ret : radio->scan == 2 ? 0 : ETIMEDOUT);')
+        _A_NEW = ('\tif (ret != 0) {\n'
+                  '\t\tradio->scan = 0;\t/* k55: a scan that never began is not one in progress */\n'
+                  '\t}\n'
+                  '\tkfree(request);\n'
+                  '\treturn (ret != 0 ? -ret : radio->scan == 2 ? 0 : ETIMEDOUT);')
+        if _A_OLD in s:
+            s = s.replace(_A_OLD, _A_NEW, 1)
+            hit += 1
+
+        # 2) the wait: 10 s, and a driver that says nothing leaves it "given up", not "running"
+        _B_OLD = ('\t\twhile (radio->scan == 1 && lx_os_nanoseconds() - began < 40000000000ull) {\n'
+                  '\t\t\tlx_os_sleep(&radio->scan, 100 * 1000000ull);\n'
+                  '\t\t}\n'
+                  '\t\tlx_os_unlock();')
+        _B_NEW = ('\t\twhile (radio->scan == 1 && lx_os_nanoseconds() - began < 10000000000ull) {\n'
+                  '\t\t\tlx_os_sleep(&radio->scan, 100 * 1000000ull);\n'
+                  '\t\t}\n'
+                  '\t\tif (radio->scan == 1) {\n'
+                  '\t\t\tradio->scan = 3;\t/* k55: not left "scanning" for ever when the driver is silent */\n'
+                  '\t\t}\n'
+                  '\t\tlx_os_unlock();')
+        if _B_OLD in s:
+            s = s.replace(_B_OLD, _B_NEW, 1)
+            hit += 1
+
+        # 3) the lines of this path reach the log
+        for _old, _new in [
+            ('\tprintf("lx: the radio is started: %d\\n", ret);',
+             '\tlx_tell("lx: the radio is started: %d\\n", ret);'),
+            ('\t\tprintf("lx: an interface in station mode is added to it: %d (Ethernet frames %s the firmware, %s it)\\n", ret,',
+             '\t\tlx_tell("lx: an interface in station mode is added to it: %d (Ethernet frames %s the firmware, %s it)\\n", ret,'),
+            ('\tprintf("lx: THE DRIVER IS ASKED TO SCAN %d channels, %s: %d\\n", request->req.n_channels, quiet ? "listening only" :',
+             '\tlx_tell("lx: THE DRIVER IS ASKED TO SCAN %d channels, %s: %d\\n", request->req.n_channels, quiet ? "listening only" :'),
+            ('\t\tprintf("lx: %llu ms later the scan is %s\\n", (lx_os_nanoseconds() - began) / 1000000ull, radio->scan == 2 ? "OVER" :',
+             '\t\tlx_tell("lx: %llu ms later the scan is %s\\n", (lx_os_nanoseconds() - began) / 1000000ull, radio->scan == 2 ? "OVER" :'),
+            ('\tprintf("lx: the interface is removed and the radio stopped\\n");',
+             '\tlx_tell("lx: the interface is removed and the radio stopped\\n");'),
+        ]:
+            if _old in s:
+                s = s.replace(_old, _new, 1)
+                hit += 1
+
+        open(_LX, 'w').write(s)
+        print('k55: lx_80211.c: %d of 7 edits' % hit)
+
+
+_pdir = os.path.abspath('dxb/patches/26.0')
+
+# --- the station: sta_on follows the radio, not the request -------------------
+_sta = os.path.join(_pdir, 'hakios.sta.c')
+if not os.path.exists(_sta):
+    print('k55: no hakios.sta.c in', _pdir)
+else:
+    s = open(_sta).read()
+    if 'k55' in s:
+        print('k55: hakios.sta.c already done')
+    else:
+        hit = 0
+        _P_OLD = ('\tsta_on = on;\n'
+                  '\tasked_power = true;')
+        _P_NEW = ('\t/* k55: sta_on is set by sta_runs from what power() returns, not from the ask */\n'
+                  '\tasked_power = true;')
+        if _P_OLD in s:
+            s = s.replace(_P_OLD, _P_NEW, 1)
+            hit += 1
+        _Q_OLD = ('\t\t\tlck_mtx_lock(&sta_lock);\n'
+                  '\t\t\tif (error == 0 && power_on && standing.ssid_length != 0 && !asked_join) {')
+        _Q_NEW = ('\t\t\tlck_mtx_lock(&sta_lock);\n'
+                  '\t\t\tsta_on = (error == 0) && power_on;\t/* k55: what the radio really is */\n'
+                  '\t\t\tif (error == 0 && power_on && standing.ssid_length != 0 && !asked_join) {')
+        if _Q_OLD in s:
+            s = s.replace(_Q_OLD, _Q_NEW, 1)
+            hit += 1
+        open(_sta, 'w').write(s)
+        print('k55: hakios.sta.c: %d of 2 edits' % hit)
+
+# --- the scan request: 40 bytes of it in the log ------------------------------
+_ap = os.path.join(_pdir, 'hakios.apple80211.c')
+if not os.path.exists(_ap):
+    print('k55: no hakios.apple80211.c in', _pdir)
+else:
+    s = open(_ap).read()
+    if 'head[10]' in s:
+        print('k55: apple80211 already dumps 40 bytes')
+    else:
+        hit = 0
+        _H_OLD = ('\tuint32_t head[6] = { 0 };\n'
+                  '\tsize_t room = request->req_len < sizeof(head) ? request->req_len : sizeof(head);')
+        _H_NEW = ('\tuint32_t head[10] = { 0 };\n'
+                  '\tsize_t room = request->req_len < sizeof(head) ? request->req_len : sizeof(head);')
+        if _H_OLD in s:
+            s = s.replace(_H_OLD, _H_NEW, 1)
+            hit += 1
+        _S_OLD = ('\tsnprintf(said, said_size, " (a scan of %u bytes: %08x %08x %08x %08x %08x %08x)",\n'
+                  '\t    (unsigned)request->req_len, head[0], head[1], head[2], head[3], head[4], head[5]);')
+        _S_NEW = ('\tsnprintf(said, said_size, " (a scan of %u bytes: %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x)",\n'
+                  '\t    (unsigned)request->req_len, head[0], head[1], head[2], head[3], head[4], head[5], head[6], head[7],\n'
+                  '\t    head[8], head[9]);')
+        if _S_OLD in s:
+            s = s.replace(_S_OLD, _S_NEW, 1)
+            hit += 1
+        open(_ap, 'w').write(s)
+        print('k55: hakios.apple80211.c: %d of 2 edits' % hit)
