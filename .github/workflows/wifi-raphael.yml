@@ -194,6 +194,13 @@ jobs:
           assert needle in s, 'build.sh patches() layout changed'
           s = s.replace(needle, needle + '                case "$(basename "${PATCH}")" in zz-*) error "our patch does not apply: ${PATCH}"; exit 1 ;; esac\n')
           open(p, 'w').write(s)
+          import os
+          ws = os.environ.get('GITHUB_WORKSPACE', '.')
+          anchor = '            fi\n        done\n        cd "${WORK_DIR}"\n'
+          assert anchor in s, 'patch loop tail changed'
+          hook = '            fi\n        done\n        python3 "' + ws + '/.ci/k67_gpuprobe.py" "${WORK_DIR}/xnu"\n        cd "${WORK_DIR}"\n'
+          s = s.replace(anchor, hook, 1)
+          open(p, 'w').write(s)
           PY
           echo "MACHINE_CONFIG=$MACHINE_CONFIG"
           ls "$PDIR" | grep -c '^zz-bergamota-' || true
@@ -329,4 +336,3 @@ jobs:
             --title "$TAG" \
             --notes "kernel from run ${{ github.run_id }} (${{ github.sha }})" || true
           echo "release $TAG done"
-
