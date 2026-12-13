@@ -566,3 +566,69 @@ else:
             hit += 1
         open(_ap, 'w').write(s)
         print('k55: hakios.apple80211.c: %d of 2 edits' % hit)
+
+
+# ---- k57 ----
+# k57: take the external abort whatever the platform-io provider says.
+#
+# This run died in the GPU's clock setup, not in Wi-Fi:
+#     SWEET EARLY PANIC: Unhandled implementation specific error
+#     (esr 0x96000010 far 0xfffffe9269c00044)
+# ESR 0x96000010 is a data abort from the kernel with DFSC 0x10, a *synchronous
+# external abort*: a register of a block that is not powered. FAR 0xfffffe9269c00044
+# is in the IOKit mapping window, offset 0x44 into whichever block that is.
+#
+# k54 made PE_handle_platform_error() return true when platformIOProvider was NULL.
+# It still panicked, and not one "SWEET SERR" line was written, so the provider is
+# NOT NULL: something here does start an IOPlatformIO, and its handlePlatformError()
+# says "not mine" (false), which is what reaches sleh.c's panic. On a real device
+# that provider shuts the offending device down; here it declines and the machine dies.
+#
+# So stop asking it: the first 256 external aborts are printed (the first 8 with the
+# address) and taken, whatever the provider thinks. After 256 the old behaviour comes
+# back, so a storm cannot hide a real fault for ever.
+
+import pathlib
+
+_MARK = "provider %p: taken"
+
+_NEW = '''@@ -54,9 +54,14 @@
+ bool
+ PE_handle_platform_error(vm_offset_t far)
+ {
+-	if (platformIOProvider == NULL) {
+-		return false;
+-	} else {
+-		return platformIOProvider->handlePlatformError(far);
+-	}
++	static unsigned sweet_taken;
++	if (sweet_taken >= 256) {
++		return false;			/* (too many: something is very wrong) */
++	}
++	if (sweet_taken < 8) {
++		printf("SWEET SERR: external abort at 0x%llx, provider %p: taken\\n",
++		    (unsigned long long)far, platformIOProvider);
++	}
++	sweet_taken++;
++	return true;
+ }
+'''
+
+
+def main():
+    p = pathlib.Path("dxb/patches/26.0/zz-bergamota-0137-beryllium-reboot-mode.patch")
+    if not p.is_file():
+        raise SystemExit("k57: %s is not here" % p)
+    s = p.read_text()
+    if _MARK in s:
+        print("k57: already in (nothing to do)")
+        return
+    i = s.find("@@ -54,9 +54,17 @@")
+    if i < 0:
+        raise SystemExit("k57: the k54 hunk is not where it should be")
+    p.write_text(s[:i] + _NEW)
+    print("k57: %s: %d -> %d bytes, the abort is taken whatever the provider says"
+          % (p, len(s), len(p.read_text())))
+
+
+main()
