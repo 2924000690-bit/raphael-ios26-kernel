@@ -17,11 +17,11 @@ if 'SWEET GPU: open pid=' in s:
     print('k67: already instrumented')
     raise SystemExit(0)
 
-anchor = '\tif (!sweet_gpu_ready() || gAdrenoLock == NULL) {'
+anchor = '\tif (!sweet_gpu_ready() || gClientsLock == NULL) {'
 insert = (
-    '\textern int task_pid(task_t);\n'
+    '\textern int proc_selfpid(void);\n'
     '\tprintf("SWEET GPU: open pid=%d ready=%d lock=%d\\n",\n'
-    '\t    task_pid(owningTask), sweet_gpu_ready() ? 1 : 0, gAdrenoLock != NULL ? 1 : 0);\n'
+    '\t    proc_selfpid(), sweet_gpu_ready() ? 1 : 0, gClientsLock != NULL ? 1 : 0);\n'
 )
 
 n = s.count(anchor)
