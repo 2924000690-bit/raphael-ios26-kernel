@@ -14,7 +14,7 @@
 	"/private/var/tmp/coreui-iconlayerstack-95B139AF-3DC1-4698-B1E6-20500FB786AD-235-000000008655392A.car"
 #define OFF_PATH "/private/var/tmp/bbchl.off"
 
-extern void *__sl_dlopen(const char *path, int flags);
+extern void *_sl_dlopen(const char *path, int flags);
 extern void *dlsym(void *handle, const char *name);
 extern const char *getprogname(void);
 extern int open(const char *path, int flags, ...);
@@ -62,7 +62,7 @@ bbchl_init(void)
 	}
 
 	mark("M4 dlopen-start\n");
-	void *h = __sl_dlopen(CHL_BUNDLE, 2 | 0x100);
+	void *h = _sl_dlopen(CHL_BUNDLE, 2 | 0x100);
 	if (h == 0) {
 		mark("M5 dlopen-failed\n");
 		return;
