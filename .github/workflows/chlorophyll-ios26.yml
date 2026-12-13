@@ -1,0 +1,153 @@
+name: chlorophyll-ios26
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: env
+        run: |
+          sw_vers
+          uname -m
+          sysctl -n hw.ncpu
+          df -h /
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: tools
+        run: |
+          brew install meson ninja bison pkg-config || true
+          meson --version
+          ninja --version
+          "$(brew --prefix bison)/bin/bison" --version | head -1
+
+      - name: sources
+        run: |
+          set -euo pipefail
+          git clone --depth 1 -b ios26 https://github.com/ry-diffusion/Bergamota.git "$RUNNER_TEMP/bergamota"
+          git clone --depth 1 -b ios26 https://github.com/ry-diffusion/Chlorophyll.git "$RUNNER_TEMP/bergamota/gpu/metal"
+          cd "$RUNNER_TEMP/bergamota/gpu/metal"
+          git submodule update --init --depth 1 mesa libdrm
+          du -sh mesa libdrm
+          ls mesa/meson.build libdrm/include/drm/drm.h
+
+      - name: venv
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" -q install --upgrade pip
+          "$RUNNER_TEMP/venv/bin/pip" -q install mako pyyaml packaging setuptools meson lxml
+          "$RUNNER_TEMP/venv/bin/meson" --version
+
+      - name: cross-file
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          BISON="$(brew --prefix bison)/bin/bison"
+          W="$RUNNER_TEMP/w"
+          mkdir -p "$W"
+          cat > "$W/ios-hw.cross" <<EOT
+          [binaries]
+          c = ['xcrun','--sdk','iphoneos','clang','-arch','arm64e']
+          cpp = ['xcrun','--sdk','iphoneos','clang++','-arch','arm64e']
+          objc = ['xcrun','--sdk','iphoneos','clang','-arch','arm64e']
+          ar = ['xcrun','--sdk','iphoneos','ar']
+          strip = ['xcrun','--sdk','iphoneos','strip']
+          ranlib = ['xcrun','--sdk','iphoneos','ranlib']
+          bison = '$BISON'
+          pkg-config = '$(command -v pkg-config)'
+
+          [built-in options]
+          pkg_config_path = ['$W/pc']
+
+          c_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+          cpp_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+          c_link_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+          cpp_link_args = ['-miphoneos-version-min=18.0','-isysroot','$SDK']
+
+          [host_machine]
+          system = 'darwin'
+          subsystem = 'ios'
+          cpu_family = 'aarch64'
+          cpu = 'arm64e'
+          endian = 'little'
+
+          [properties]
+          needs_exe_wrapper = true
+          EOT
+          cat "$W/ios-hw.cross"
+
+      - name: build-host
+        env:
+          GPU_METAL_WORK: ${{ runner.temp }}/w
+          GPU_EAGL_VENV: ${{ runner.temp }}/venv
+          BERGAMOTA_GPU: ${{ runner.temp }}/bergamota/gpu
+          JOBS: '3'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bergamota/gpu/metal"
+          ./build-host.sh
+          df -h /
+
+      - name: build-ios
+        env:
+          GPU_METAL_WORK: ${{ runner.temp }}/w
+          GPU_EAGL_VENV: ${{ runner.temp }}/venv
+          GPU_EAGL_CROSS: ${{ runner.temp }}/w/ios-hw.cross
+          BERGAMOTA_GPU: ${{ runner.temp }}/bergamota/gpu
+          JOBS: '3'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bergamota/gpu/metal"
+          ./build-ios.sh
+          df -h /
+
+      - name: inject
+        run: |
+          set -euo pipefail
+          HERE="$RUNNER_TEMP/bergamota/gpu/metal"
+          W="$RUNNER_TEMP/w"
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          cp -f "$W/mesa-air/build-ios/src/gallium/drivers/freedreno/libbgair.dylib" "$OUT/libbgair.dylib"
+          xcrun strip -x "$OUT/libbgair.dylib"
+          cp -f "$W/mesa-air/drm-ios/libdrm.2.arm64e.dylib" "$OUT/libdrm.2.dylib"
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          CC=(xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 -isysroot "$SDK")
+          "${CC[@]}" -O1 -g -fno-objc-arc -Wall -Wno-deprecated-declarations -I"$HERE/air" \
+            -c "$HERE/inject/bgmtl_inject.m" -o "$OUT/inject.o"
+          "${CC[@]}" -dynamiclib -o "$OUT/bgmtl-inject.dylib" "$OUT/inject.o" \
+            "$OUT/libbgair.dylib" "$OUT/libdrm.2.dylib" \
+            -framework Foundation -framework Metal -framework IOSurface \
+            -Wl,-rpath,@loader_path
+          xcrun strip -x "$OUT/bgmtl-inject.dylib"
+          echo "=== exports bgmtl_* in libbgair ==="
+          nm -gU "$OUT/libbgair.dylib" | grep ' _bgmtl_' | sort > "$OUT/exports.txt" || true
+          wc -l "$OUT/exports.txt"; cat "$OUT/exports.txt"
+          echo "=== inject deps ==="
+          otool -L "$OUT/bgmtl-inject.dylib"
+          otool -l "$OUT/bgmtl-inject.dylib" | awk '/LC_BUILD_VERSION|LC_VERSION_MIN/{f=1} f&&/minos|version|platform/{print; c++} c>4{exit}'
+          ls -l "$OUT"
+          ( cd "$OUT" && shasum -a 256 libbgair.dylib libdrm.2.dylib bgmtl-inject.dylib > SHA256SUMS && cat SHA256SUMS )
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chlorophyll-ios26
+          path: |
+            ${{ runner.temp }}/out/*
+            ${{ runner.temp }}/w/mesa-air/setup-ios.log
+            ${{ runner.temp }}/w/mesa-air/setup.log
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: warn
