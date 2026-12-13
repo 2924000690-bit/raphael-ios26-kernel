@@ -33,7 +33,7 @@ jobs:
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
           python3 tools/bbchl/patch_bb.py tools/bbchl/backboardd.orig out/backboardd.raw \
-            "/System/Library/Extensions/AGXMetalA13.bundle/AGXMetalStatisticsExternalA13-derived.js" \
+            "/System/Library/Extensions/Chlorophyll.bundle/libdrm.2.dylib" \
             1365200
 
       - name: Ad-hoc sign
