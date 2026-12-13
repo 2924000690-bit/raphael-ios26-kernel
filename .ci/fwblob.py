@@ -405,7 +405,7 @@ _PIO = """diff --git a/iokit/Kernel/IOPlatformIO.cpp b/iokit/Kernel/IOPlatformIO
 -\t} else {
 -\t\treturn platformIOProvider->handlePlatformError(far);
 -\t}
-+\tif (sweet_err_taken >= 65536) {
++\tif (sweet_err_taken >= 0xFFFFFFFFu) {	/* k61: no ceiling (the abort is a wifi register read) */
 +\t\treturn false;\t\t/* (too many: something is very wrong) */
 +\t}
 +\tif (sweet_err_taken < 8) {
