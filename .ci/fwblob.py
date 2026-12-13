@@ -656,3 +656,55 @@ def main():
 main()
 
 # k59: take the abort in arm64_platform_error itself.
+
+
+# k60: the radio cannot be started a second time -- power off must not stop it ----
+#
+# k59 on the phone: turning Wi-Fi off and on again left the switch off.  The log
+# (k61log.txt) shows it exactly: "sets 19 (POWER) ... (power: off)" -> answered,
+# then "the interface is removed and the radio stopped", then every "sets 19
+# (POWER) ... (power: on)" runs station_up -> radio->ops->start -> -19 (ENODEV)
+# and posts power 0; wifid asks again a few hundred times a second for ever
+# (9000 starts in one run, 8999 of them -19).
+#
+# host.c already says why: lx_start() brings the platform driver up once; after
+# lx_stop() (or the driver's own stop) the radio is no longer "powered"
+# (lx_os_radio_powered() false), so every hif call answers -ENODEV.  In this port
+# the radio is a one-shot: 45 s to come up, and it does not come up twice.
+#
+# So "off" no longer stops it.  boundary_power() leaves the interface and the
+# firmware as they are, drops the network and says so; the kernel side already
+# refuses scans while sta_on is false (hakios_sta_ask_scan: ENETDOWN), so nothing
+# is asked of a radio the switch calls off.
+
+import glob as _glob
+import os as _os
+
+_LXP = None
+for _root in sorted(_glob.glob('/tmp/src/UniXNU-raphael-*')):
+    _c = _os.path.join(_root, 'wifi/lx/src/lx_80211.c')
+    if _os.path.exists(_c):
+        _LXP = _c
+        break
+
+if _LXP is None:
+    print('k60: no lx_80211.c under /tmp/src')
+else:
+    s = open(_LXP).read()
+    if 'the radio stays up while the switch is off' in s:
+        print('k60: lx_80211.c already done')
+    else:
+        _OLD = '\tstation_down(radio);\n\treturn (0);\n}'
+        _NEW = ('\t/*\n'
+                '\t * k60: the radio is left running. Its firmware and hif come up once, when\n'
+                '\t * the driver is attached (45 s); a start after a stop answers -19 (ENODEV:\n'
+                '\t * the radio is no longer "powered"), and the switch stayed off for ever.\n'
+                '\t * Off means only that the station is not used: the kernel refuses scans\n'
+                '\t * while sta_on is false, and nothing is joined for.\n'
+                '\t */\n'
+                '\tlx_tell("lx: the radio stays up while the switch is off\\n");\n'
+                '\treturn (0);\n}')
+        if s.count(_OLD) != 1:
+            raise SystemExit('k60: boundary_power is not where it should be (%d matches)' % s.count(_OLD))
+        open(_LXP, 'w').write(s.replace(_OLD, _NEW, 1))
+        print('k60: boundary_power keeps the radio up')
