@@ -28,7 +28,7 @@ jobs:
       - name: Patch backboardd
         run: |
           python3 tools/bbchl/patch_bb.py tools/bbchl/backboardd.orig out/backboardd.raw \
-            "/System/Library/Extensions/AGXGPURawCounterBundle.bundle/AGXMetalStatisticsExternalA13-derived.js" \
+            "/System/Library/Extensions/AGXMetalA13.bundle/AGXMetalStatisticsExternalA13-derived.js" \
             1365200
 
       - name: Ad-hoc sign
