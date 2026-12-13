@@ -132,8 +132,13 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/bergamota/gpu/metal"
-          ./build-ios.sh
+          set +e
+          bash -x ./build-ios.sh 2>&1 | tee "$RUNNER_TEMP/build-ios.trace" | tail -400
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "build-ios rc=$rc"
           df -h /
+          [ "$rc" = 0 ]
 
       - name: inject
         run: |
@@ -171,6 +176,7 @@ jobs:
             ${{ runner.temp }}/out/*
             ${{ runner.temp }}/w/mesa-air/setup-ios.log
             ${{ runner.temp }}/w/mesa-air/setup.log
+            ${{ runner.temp }}/build-ios.trace
           compression-level: 0
           retention-days: 14
           if-no-files-found: warn
