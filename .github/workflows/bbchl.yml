@@ -17,9 +17,8 @@ jobs:
         run: |
           mkdir -p out
           xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
-            -dynamiclib -fobjc-arc -O2 -Wall \
-            -framework Foundation -framework Metal -framework CoreFoundation \
-            -o out/bbchl.dylib tools/bbchl/bbchl.m
+            -dynamiclib -Os -dead_strip -Wall \
+            -o out/bbchl.dylib tools/bbchl/bbchl.c
           xcrun strip -x out/bbchl.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbchl.dylib
           ls -l out/bbchl.dylib
