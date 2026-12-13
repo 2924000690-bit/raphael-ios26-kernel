@@ -119,6 +119,7 @@ jobs:
           Cflags: -I$HERE/libdrm/include/drm -I$HERE/libdrm
           Libs: -L$D/drm-host -ldrm
           EOP
+          sed -i '' "s|managarm'\].contains(host_machine.system())|managarm'].contains(host_machine.system()) or (host_machine.system() == 'darwin' and host_machine.subsystem() == 'ios')|" mesa/meson.build
           ls -l mesa/src/compiler/air | head -5
           df -h /
 
