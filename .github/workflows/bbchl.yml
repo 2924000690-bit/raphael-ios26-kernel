@@ -27,6 +27,20 @@ jobs:
           size out/bbchl.dylib || true
           xcrun --sdk iphoneos otool -l out/bbchl.dylib | grep -E 'segname|filesize' | head -40 || true
 
+      - name: Build control dylibs
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -dead_strip -g0 -Wall \
+            -o out/bbmin.dylib tools/bbchl/bbmin.c
+          xcrun strip -x out/bbmin.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbmin.dylib
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -dead_strip -g0 -Wall -Wl,-undefined,dynamic_lookup \
+            -o out/bbsl.dylib tools/bbchl/bbsl.c
+          xcrun strip -x out/bbsl.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbsl.dylib
+          ls -l out/*.dylib
+          xcrun --sdk iphoneos otool -L out/bbmin.dylib || true
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
