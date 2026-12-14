@@ -101,6 +101,14 @@ jobs:
           xcrun strip -x out/bbg3.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbg3.dylib
           ls -l out/bbg3.dylib
+      - name: Build got probe 4
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -g0 -Wall -fno-builtin -fno-stack-protector \
+            -o out/bbg4_a64.dylib tools/bbchl/bbg3.c
+          xcrun strip -x out/bbg4_a64.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbg4_a64.dylib
+          ls -l out/bbg4_a64.dylib
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
