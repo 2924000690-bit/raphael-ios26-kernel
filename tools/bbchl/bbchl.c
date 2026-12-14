@@ -1,25 +1,50 @@
-// bbchl.c — load the system Chlorophyll bundle into backboardd and register
-// its Metal device, so QuartzCore builds CA::OGL::MetalContext instead of
+// bbchl.c — load the system Chlorophyll bundle into backboardd and register its
+// Metal device, so QuartzCore builds CA::OGL::MetalContext instead of
 // compositing on the CPU.
 //
-// dyld on this root has no `_dlopen` export (backboardd imports __sl_dlopen),
-// so everything here uses only symbols that backboardd itself already binds:
-// __sl_dlopen, dlsym, getprogname, open/close/write.
-//
-// Stage markers are written to the first bytes of a sacrificial cache file
-// (size and catalog entry untouched) so the last reached stage can be read
-// back with raw dd even if HFS metadata never flushes.
+// Stage markers go to stderr through a raw svc, so they appear in the kernel
+// console capture even when the dylib's own imports never resolve. The file
+// markers used before were silently dropped (the sacrificial .car is not
+// writable by backboardd).
 #define CHL_BUNDLE "/System/Library/Extensions/Chlorophyll.bundle/Chlorophyll"
-#define MARK_PATH \
-	"/private/var/tmp/coreui-iconlayerstack-95B139AF-3DC1-4698-B1E6-20500FB786AD-235-000000008655392A.car"
-#define OFF_PATH "/private/var/tmp/bbchl.off"
 
 extern void *_sl_dlopen(const char *path, int flags);
 extern void *dlsym(void *handle, const char *name);
 extern const char *getprogname(void);
-extern int open(const char *path, int flags, ...);
-extern int close(int fd);
-extern long write(int fd, const void *buf, unsigned long len);
+
+static long
+sc4(long n, long a, long b, long c, long d)
+{
+	register long x0 __asm("x0") = a;
+	register long x1 __asm("x1") = b;
+	register long x2 __asm("x2") = c;
+	register long x3 __asm("x3") = d;
+	register long x16 __asm("x16") = n;
+	__asm volatile("svc #0x80" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3), "r"(x16) : "memory");
+	return x0;
+}
+
+static void
+smark(const char *s)
+{
+	const char *p = s;
+	while (*p) p++;
+	sc4(4 /* write */, 2 /* stderr */, (long)s, (long)(p - s), 0);
+}
+
+static void
+shex(const char *tag, unsigned long v)
+{
+	static const char dig[] = "0123456789abcdef";
+	char b[24];
+	int i = 0;
+	for (int k = 60; k >= 0; k -= 4) {
+		b[i++] = dig[(v >> k) & 0xf];
+	}
+	b[i++] = '\n';
+	smark(tag);
+	sc4(4, 2, (long)b, (long)i, 0);
+}
 
 static unsigned long
 slen(const char *s)
@@ -36,61 +61,45 @@ scmp(const char *a, const char *b)
 	return (unsigned char)*a - (unsigned char)*b;
 }
 
-static void
-mark(const char *s)
-{
-	int fd = open(MARK_PATH, 1 /* O_WRONLY */);
-	if (fd < 0) return;
-	write(fd, s, slen(s));
-	close(fd);
-}
-
 __attribute__((constructor))
 static void
 bbchl_init(void)
 {
-	mark("M1 construct\n");
-	if (scmp(getprogname(), "backboardd") != 0) {
-		mark("M2 not-backboardd\n");
-		return;
-	}
-	int off = open(OFF_PATH, 0 /* O_RDONLY */);
-	if (off >= 0) {
-		close(off);
-		mark("M3 kill-switch\n");
+	smark("BB M1 enter\n");
+	const char *pn = getprogname();
+	smark("BB M2 prog=");
+	sc4(4, 2, (long)pn, (long)slen(pn), 0);
+	smark("\n");
+	if (scmp(pn, "backboardd") != 0) {
 		return;
 	}
 
-	mark("M4 dlopen-start\n");
 	void *h = _sl_dlopen(CHL_BUNDLE, 2 | 0x100);
+	shex("BB M4 handle=", (unsigned long)h);
 	if (h == 0) {
-		mark("M5 dlopen-failed\n");
+		smark("BB M5 dlopen-failed\n");
 		return;
 	}
-	mark("M6 dlopen-ok\n");
 
 	void *(*create)(void) = (void *(*)(void))dlsym(h, "bgmtl_create_device");
-	void (*add)(void *) = (void (*)(void *))dlsym((void *)-2 /* RTLD_DEFAULT */, "MTLAddDevice");
+	void (*add)(void *) = (void (*)(void *))dlsym((void *)-2, "MTLAddDevice");
 	void *(*all)(void) = (void *(*)(void))dlsym((void *)-2, "MTLCopyAllDevices");
+	shex("BB M6 create=", (unsigned long)create);
+	shex("BB M7 add=", (unsigned long)add);
+	shex("BB M8 copyall=", (unsigned long)all);
 	if (create == 0 || add == 0 || all == 0) {
-		mark("M7 symbols-missing\n");
+		smark("BB M9 symbols-missing\n");
 		return;
 	}
-	mark("M8 create-start\n");
 
-	void *pool = 0;
-	void *(*push)(void) = (void *(*)(void))dlsym((void *)-2, "objc_autoreleasePoolPush");
-	void (*pop)(void *) = (void (*)(void *))dlsym((void *)-2, "objc_autoreleasePoolPop");
-	if (push != 0 && pop != 0) pool = push();
-
+	smark("BB MA create-start\n");
 	void *dev = create();
+	shex("BB MB dev=", (unsigned long)dev);
 	if (dev == 0) {
-		mark("M9 create-nil\n");
-	} else {
-		mark("MA registering\n");
-		add(dev);
-		mark("MB registered\n");
+		smark("BB MC create-nil\n");
+		return;
 	}
-	if (pool != 0) pop(pool);
-	mark("MC done\n");
+	smark("BB MD registering\n");
+	add(dev);
+	smark("BB ME registered\n");
 }
