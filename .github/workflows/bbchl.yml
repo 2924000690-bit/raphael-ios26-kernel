@@ -71,6 +71,20 @@ jobs:
           xcrun strip -x out/bbgot.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbgot.dylib
           ls -l out/bbgot.dylib
+      - name: Build low-deployment variants
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=12.0 \
+            -dynamiclib -Os -dead_strip -g0 -Wall \
+            -o out/bbd12.dylib tools/bbchl/bbs2.c
+          xcrun strip -x out/bbd12.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbd12.dylib
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=12.0 \
+            -dynamiclib -Os -dead_strip -g0 -Wall -Wl,-undefined,dynamic_lookup \
+            -o out/bbd12f.dylib tools/bbchl/bbchl.c
+          xcrun strip -x out/bbd12f.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbd12f.dylib
+          ls -l out/bbd12*.dylib
+          for f in out/bbd12.dylib out/bbd12f.dylib; do echo "== $f"; xcrun --sdk iphoneos otool -l $f | grep -E 'LC_DYLD_INFO|LC_DYLD_CHAINED' || true; done
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
