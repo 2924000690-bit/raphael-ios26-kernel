@@ -63,6 +63,14 @@ jobs:
           /usr/bin/codesign --force --sign - --timestamp=none out/bbs2.dylib
           ls -l out/bbs2.dylib
           xcrun --sdk iphoneos otool -l out/bbs2.dylib | grep -A3 -E 'CHAINED|DYLD_INFO' || true
+      - name: Build got probe
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -g0 -Wall -fno-builtin \
+            -o out/bbgot.dylib tools/bbchl/bbgot.c
+          xcrun strip -x out/bbgot.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbgot.dylib
+          ls -l out/bbgot.dylib
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
