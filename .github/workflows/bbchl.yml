@@ -109,6 +109,14 @@ jobs:
           xcrun strip -x out/bbg4_a64.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbg4_a64.dylib
           ls -l out/bbg4_a64.dylib
+      - name: PAC-strip dylibs
+        run: |
+          python3 tools/bbchl/pacstrip_min.py out/bbg3.dylib out/bbg5.dylib
+          python3 tools/bbchl/pacstrip_min.py out/bbchl.dylib out/bbchl_s.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbg5.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbchl_s.dylib
+          ls -l out/bbg5.dylib out/bbchl_s.dylib
+          ls -l out/ | head -40
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
