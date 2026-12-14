@@ -41,6 +41,19 @@ jobs:
           /usr/bin/codesign --force --sign - --timestamp=none out/bbsl.dylib
           ls -l out/*.dylib
           xcrun --sdk iphoneos otool -L out/bbmin.dylib || true
+      - name: Build arch variants
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -dead_strip -g0 -Wall -Wl,-undefined,dynamic_lookup \
+            -o out/bbchl_a64.dylib tools/bbchl/bbchl.c
+          xcrun strip -x out/bbchl_a64.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbchl_a64.dylib
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -dead_strip -g0 -Wall -Wl,-undefined,dynamic_lookup -Wl,-no_fixup_chains \
+            -o out/bbchl_nofix.dylib tools/bbchl/bbchl.c
+          xcrun strip -x out/bbchl_nofix.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbchl_nofix.dylib
+          ls -l out/*.dylib
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
