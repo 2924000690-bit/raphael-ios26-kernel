@@ -85,6 +85,14 @@ jobs:
           /usr/bin/codesign --force --sign - --timestamp=none out/bbd12f.dylib
           ls -l out/bbd12*.dylib
           for f in out/bbd12.dylib out/bbd12f.dylib; do echo "== $f"; xcrun --sdk iphoneos otool -l $f | grep -E 'LC_DYLD_INFO|LC_DYLD_CHAINED' || true; done
+      - name: Build got probe 2
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -g0 -Wall -fno-builtin -fno-stack-protector \
+            -o out/bbg2.dylib tools/bbchl/bbg2.c
+          xcrun strip -x out/bbg2.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbg2.dylib
+          ls -l out/bbg2.dylib
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
