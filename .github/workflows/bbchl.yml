@@ -54,6 +54,15 @@ jobs:
           xcrun strip -x out/bbchl_nofix.dylib
           /usr/bin/codesign --force --sign - --timestamp=none out/bbchl_nofix.dylib
           ls -l out/*.dylib
+      - name: Build normal-link variant
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 \
+            -dynamiclib -Os -dead_strip -g0 -Wall \
+            -o out/bbs2.dylib tools/bbchl/bbs2.c
+          xcrun strip -x out/bbs2.dylib
+          /usr/bin/codesign --force --sign - --timestamp=none out/bbs2.dylib
+          ls -l out/bbs2.dylib
+          xcrun --sdk iphoneos otool -l out/bbs2.dylib | grep -A3 -E 'CHAINED|DYLD_INFO' || true
       - name: Patch backboardd
         run: |
           /usr/bin/codesign -d --entitlements :- tools/bbchl/backboardd.orig > out/ents.plist 2>/dev/null || true
