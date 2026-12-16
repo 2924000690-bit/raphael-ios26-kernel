@@ -81,10 +81,14 @@ bbchl_init(void)
 	shex("BB M6 create=", (unsigned long)create);
 	shex("BB M7 add=", (unsigned long)add);
 	shex("BB M8 copyall=", (unsigned long)all);
-	if (create == 0 || add == 0) {
+	if (create == 0 || add == 0 || all == 0) {
 		smark("BB M9 symbols-missing\n");
 		return;
 	}
+
+	smark("BB MA0 init-metal\n");
+	void *arr = all();
+	shex("BB MA1 all=", (unsigned long)arr);
 
 	smark("BB MA create-start\n");
 	void *dev = create();
