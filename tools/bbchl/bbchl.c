@@ -9,7 +9,7 @@
 // Stage markers go to stderr through a raw svc.
 #define CHL_BUNDLE "/System/Library/Extensions/Chlorophyll.bundle/Chlorophyll"
 
-extern void *_sl_dlopen(const char *path, int flags);
+extern void *dlopen(const char *path, int flags);
 extern void *dlsym(void *handle, const char *name);
 extern char *dlerror(void);
 
@@ -67,7 +67,7 @@ bbchl_init(void)
 {
 	smark("BB M1 enter\n");
 
-	void *h = _sl_dlopen(CHL_BUNDLE, 2);
+	void *h = dlopen(CHL_BUNDLE, 0x101);
 	shex("BB M4 handle=", (unsigned long)h);
 	if (h == 0) {
 		char *e = dlerror();
