@@ -114,7 +114,26 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
 diff --git a/air/air_metal.c b/air/air_metal.c
 --- a/air/air_metal.c
 +++ b/air/air_metal.c
-@@ -1208,6 +1208,7 @@
+@@ -58,6 +58,18 @@
+ void fd_screen_memory_stats(struct pipe_screen *pscreen, unsigned *live_bos, uint64_t *live_bytes, uint64_t *mapped_bytes,
+                             unsigned *cached_bos, uint64_t *cached_bytes);
+ void fd_screen_trim(struct pipe_screen *pscreen);
++/* raphael CI fallback: the 3f fd-screen-trim.patch no longer applies to the current Mesa submodule; diagnostics/trim are optional. */
++void fd_screen_memory_stats(struct pipe_screen *pscreen, unsigned *live_bos, uint64_t *live_bytes, uint64_t *mapped_bytes,
++                            unsigned *cached_bos, uint64_t *cached_bytes)
++{
++   (void)pscreen;
++   if (live_bos) *live_bos = 0;
++   if (live_bytes) *live_bytes = 0;
++   if (mapped_bytes) *mapped_bytes = 0;
++   if (cached_bos) *cached_bos = 0;
++   if (cached_bytes) *cached_bytes = 0;
++}
++void fd_screen_trim(struct pipe_screen *pscreen) { (void)pscreen; }
+ #endif
+ #include "util/format/u_format.h"
+ #include "util/half_float.h"
+@@ -1208,6 +1220,7 @@
      * render server builds its deep-colour pipelines in these whatever the device answers, and a refusal aborts the server
      * ("Metal failed to build render pipeline", the first live backboardd runs). */
     { 550, "MTLPixelFormatRGB10A8_2P_XR10 (as BGRA8)",  PIPE_FORMAT_B8G8R8A8_UNORM },
