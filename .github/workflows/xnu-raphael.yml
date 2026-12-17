@@ -68,7 +68,7 @@ jobs:
           #    0294/0295 = sleh diagnostics calling sweet_gic_spi_dispatch, which
           #                only exists in the iOS 18 tree -> undefined at link
           RPS="$RAPH/xnu/patches-11215"
-          for f in "$RPS"/02[6-9]*-*.patch; do
+          for f in "$RPS"/02[6-9]*-*.patch "$RPS"/0305-sweet-fb-scanout-wait-hold-slot.patch "$RPS"/0306-sweet-fb-scanout-complete-unscanned-swaps.patch; do
             [ -e "$f" ] || continue
             base=$(basename "$f")
             case "$base" in 0290-*|0291-*|0294-*|0295-*) continue;; esac
