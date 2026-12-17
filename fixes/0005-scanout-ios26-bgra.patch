@@ -11,7 +11,7 @@ display stream can scan the IOSurface in place via SMMU/QSEED3.
 diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
 --- a/iokit/Kernel/arm/SweetFramebuffer.cpp
 +++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
-@@ -2449,7 +2449,8 @@ AppleCLCD::scanoutPresent(SweetSurface *s, uint32_t id, int32_t sx, int32_t sy, int32_t dx, int32_t dy,
+@@ -2449,6 +2449,7 @@ AppleCLCD::scanoutPresent(SweetSurface *s, uint32_t id, int32_t sx, int32_t sy, int32_t dx, int32_t dy,
  	}
  	if (sx != 0 || sy != 0 || dx != 0 || dy != 0 || w != (int32_t)fLogicalW || h != (int32_t)fLogicalH ||
 -	    s->width != fLogicalW || s->height != fLogicalH || s->pixelFormat != SWEET_FB_FORMAT_BGRA ||
