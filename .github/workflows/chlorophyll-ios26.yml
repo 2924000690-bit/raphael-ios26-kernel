@@ -107,7 +107,7 @@ jobs:
             git -C mesa apply "$BG/eagl/mesa/bergamota-mesa-25.0.7.patch"
             sed -i '' "s/host_machine.system() == 'darwin' and host_machine.subsystem() == 'ios' and get_option/host_machine.system() == 'darwin' and get_option/" mesa/meson.build
             for p in air-frontend air-ir3 ir3-round-default ir3-shift-split ir3-ssbo-subdword fd-bo-cache-keep fd-bo-cache-skip-busy fd-bo-new-purge-retry fd6-fb-barrier-reorder ir3-context-error-return ir3-disk-cache-macho fd-screen-trim; do
-              if git -C mesa apply "$HERE/patches/$p.patch" 2>/dev/null; then echo "applied $p"; else echo "SKIP $p (already in the tree)"; fi
+              if git -C mesa apply "$HERE/patches/$p.patch" 2>"$D/$p.err"; then echo "applied $p"; else echo "SKIP $p: $(cat "$D/$p.err")"; if [ "$p" = fd-screen-trim ]; then patch -d mesa -p1 --batch --forward --fuzz=3 < "$HERE/patches/$p.patch" || { echo "FALLBACK PATCH FAILED $p"; cat "$D/$p.err"; exit 1; }; fi; fi
             done
             mkdir -p mesa/src/compiler/air
             for f in "$HERE"/air/*; do ln -sf "$f" "mesa/src/compiler/air/$(basename "$f")"; done
