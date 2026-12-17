@@ -37,6 +37,9 @@ jobs:
           git clone --depth 1 -b ios26 https://github.com/ry-diffusion/Bergamota.git "$RUNNER_TEMP/bergamota"
           git clone --depth 1 -b ios26 https://github.com/ry-diffusion/Chlorophyll.git "$RUNNER_TEMP/bergamota/gpu/metal"
           cd "$RUNNER_TEMP/bergamota/gpu/metal"
+          git fetch --depth 1 origin 3f17929f8ae519d02788701ca473acbb7ced9728
+          git -c advice.detachedHead=false checkout FETCH_HEAD
+          git apply "$GITHUB_WORKSPACE/.ci/0001-rgb8-444-2p.patch"
           git submodule update --init --depth 1 mesa libdrm
           du -sh mesa libdrm
           ls mesa/meson.build libdrm/include/drm/drm.h
@@ -164,7 +167,7 @@ jobs:
           df -h /
           [ "$rc" = 0 ]
 
-      - name: inject
+      - name: bundle
         run: |
           set -euo pipefail
           HERE="$RUNNER_TEMP/bergamota/gpu/metal"
@@ -174,33 +177,27 @@ jobs:
           cp -f "$W/mesa-air/build-ios/src/gallium/drivers/freedreno/libbgair.dylib" "$OUT/libbgair.dylib"
           xcrun strip -x "$OUT/libbgair.dylib"
           cp -f "$W/mesa-air/drm-ios/libdrm.2.arm64e.dylib" "$OUT/libdrm.2.dylib"
-          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          CC=(xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 -isysroot "$SDK")
-          "${CC[@]}" -O1 -g -fno-objc-arc -Wall -Wno-deprecated-declarations -I"$HERE/air" \
-            -c "$HERE/inject/bgmtl_inject.m" -o "$OUT/inject.o"
-          "${CC[@]}" -dynamiclib -o "$OUT/bgmtl-inject.dylib" "$OUT/inject.o" \
-            "$OUT/libbgair.dylib" "$OUT/libdrm.2.dylib" \
-            -framework Foundation -framework Metal -framework IOSurface \
-            -Wl,-rpath,@loader_path
-          xcrun strip -x "$OUT/bgmtl-inject.dylib"
-          echo "=== exports bgmtl_* in libbgair ==="
-          nm -gU "$OUT/libbgair.dylib" | grep ' _bgmtl_' | sort > "$OUT/exports.txt" || true
-          wc -l "$OUT/exports.txt"; cat "$OUT/exports.txt"
-          echo "=== inject deps ==="
-          otool -L "$OUT/bgmtl-inject.dylib"
-          otool -l "$OUT/bgmtl-inject.dylib" | awk '/LC_BUILD_VERSION|LC_VERSION_MIN/{f=1} f&&/minos|version|platform/{print; c++} c>4{exit}'
-          ls -l "$OUT"
-          ( cd "$OUT" && shasum -a 256 libbgair.dylib libdrm.2.dylib bgmtl-inject.dylib > SHA256SUMS && cat SHA256SUMS )
+          cd "$HERE"
+          ./plugin/build.sh "$OUT"
+          codesign -f -s - "$OUT/Chlorophyll.bundle/Chlorophyll" || true
+          codesign -f -s - "$OUT/Chlorophyll.bundle/libbgair.dylib" || true
+          codesign -f -s - "$OUT/Chlorophyll.bundle/libdrm.2.dylib" || true
+          ls -l "$OUT/Chlorophyll.bundle"
+          tar czf "$OUT/Chlorophyll-ios26.tar.gz" -C "$OUT" Chlorophyll.bundle
+          ( cd "$OUT" && shasum -a 256 Chlorophyll-ios26.tar.gz > Chlorophyll-ios26.tar.gz.sha256 && cat Chlorophyll-ios26.tar.gz.sha256 )
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: chlorophyll-ios26
           path: |
-            ${{ runner.temp }}/out/*
+            ${{ runner.temp }}/out/Chlorophyll-ios26.tar.gz
+            ${{ runner.temp }}/out/Chlorophyll-ios26.tar.gz.sha256
+            ${{ runner.temp }}/out/Chlorophyll.bundle/**
             ${{ runner.temp }}/w/mesa-air/setup-ios.log
             ${{ runner.temp }}/w/mesa-air/setup.log
             ${{ runner.temp }}/build-ios.trace
           compression-level: 0
           retention-days: 14
           if-no-files-found: warn
+
