@@ -1,0 +1,124 @@
+diff --git a/src/bgmtl.m b/src/bgmtl.m
+--- a/src/bgmtl.m
++++ b/src/bgmtl.m
+@@ -509,6 +509,7 @@
+    const void *_ncBytes; // newTextureWithBytesNoCopy: the caller's memory, refreshed from at each use like _linSrc
+    BOOL _surfCopy;       // an IOSurface the GPU could not import (row pitch not 64-aligned): own memory, refreshed from the surface at each use
+    BOOL _xr2p;           // ... a two-plane RGB10A8_2P_XR10 one ('b3a8': XR10 RGB + A8 alpha), decoded into BGRA8 at each refresh
++   BOOL _rgb2p;          // ... a two-plane RGB8_444_2P (542: RGB8 plane + A8 plane), decoded into BGRA8 at each refresh
+    uint32_t _surfSeed;   // the surface's seed at the last refresh (an unchanged surface is not copied again)
+    BOOL _surfFresh;      // _surfSeed is valid: the surface was decoded or written back at least once (a seed may be 0)
+    uint32_t _xrUses;     // rwaTexture calls since the last XR10 decode (bgmtl.xr10log)
+@@ -1932,7 +1933,7 @@
+                // planes once per command buffer, below (not through rwaTexture, which would decode the stale surface over them)
+                BGMTLTexture *root = t;
+                while (root && root->_parent) root = root->_parent;
+-               if (root && root->_xr2p) {
++               if (root && (root->_xr2p || root->_rgb2p)) {
+                   if (!xr) xr = [NSMutableSet set];
+                   [xr addObject:root];
+                   continue;
+@@ -2375,6 +2376,25 @@
+       }
+       bgmtl_note_line(line);
+    }
++   if (surface && [d pixelFormat] == 542 && IOSurfaceGetPlaneCount((IOSurfaceRef)surface) >= 2) {
++      static int logged542;
++      if (!logged542) {
++         logged542 = 1;
++         IOSurfaceRef sf = (IOSurfaceRef)surface;
++         char line[360];
++         IOSurfaceLock(sf, 0, NULL);
++         const uint8_t *b0 = IOSurfaceGetBaseAddressOfPlane(sf, 0), *b1 = IOSurfaceGetBaseAddressOfPlane(sf, 1);
++         int n = snprintf(line, sizeof(line), "fmt542 guard: surface %u %zux%zu planes %zu alloc %zu pid %d plane0 bpe %zu bpr %zu plane1 bpe %zu bpr %zu bytes:",
++                          (unsigned)IOSurfaceGetID(sf), IOSurfaceGetWidth(sf), IOSurfaceGetHeight(sf), IOSurfaceGetPlaneCount(sf),
++                          IOSurfaceGetAllocSize(sf), getpid(), IOSurfaceGetBytesPerElementOfPlane(sf, 0), IOSurfaceGetBytesPerRowOfPlane(sf, 0),
++                          IOSurfaceGetBytesPerElementOfPlane(sf, 1), IOSurfaceGetBytesPerRowOfPlane(sf, 1));
++         for (int k = 0; b0 && k < 12; k++) n += snprintf(line + n, sizeof(line) - n, " %02x", b0[k]);
++         n += snprintf(line + n, sizeof(line) - n, " |");
++         for (int k = 0; b1 && k < 8; k++) n += snprintf(line + n, sizeof(line) - n, " %02x", b1[k]);
++         IOSurfaceUnlock(sf, 0, NULL);
++         bgmtl_note_line(line);
++      }
++   }
+    if (surface) {
+       _shape.usage |= 5;   /* a drawable is rendered into and may be sampled whatever CA asked for (MTLTextureUsageRenderTarget | ShaderRead) */
+       /* a CAMetalLayer drawable: CoreAnimation made the IOSurface and sends the device this one message; the texture IS that memory */
+@@ -2392,10 +2412,10 @@
+        * two-plane MTLPixelFormatRGB10A8_2P_XR10 surfaces: XR10 RGB in plane 0, 8-bit alpha in plane 1. The Adreno has no such
+        * format and libbgair imports one plane at most, so the texture gets its own BGRA8 memory (550's stand-in) and the
+        * surface is decoded into it when it changes (rwaTexture). Refused before: ~600 layers in 2 minutes, all dropped. */
+-      if (!_tex && [d pixelFormat] == 550 && IOSurfaceGetPlaneCount((IOSurfaceRef)surface) >= 2) {
++      if (!_tex && ([d pixelFormat] == 550 || [d pixelFormat] == 542) && IOSurfaceGetPlaneCount((IOSurfaceRef)surface) >= 2) {
+          char why2[512] = { 0 };
+          _tex = rwa_texture_create([device rwa], &_shape, why2, sizeof(why2));
+-         if (_tex) { _surfCopy = YES; _xr2p = YES; }
++         if (_tex) { _surfCopy = YES; _xr2p = ([d pixelFormat] == 550); _rgb2p = ([d pixelFormat] == 542); }
+       }
+       if (bg_xr10log() && [d pixelFormat] == 550)
+          bg_xr10_note("xr10 wrap surface %u tex %p %ux%u planes %zu usage 0x%lx: %s", IOSurfaceGetID((IOSurfaceRef)surface), (void *)self,
+@@ -2544,7 +2564,7 @@
+ - (BOOL)bgXR10WriteBack
+ {
+    if (_parent) return [(BGMTLTexture *)_parent bgXR10WriteBack];
+-   if (!_xr2p || !_tex || !_surface) return NO;
++   if ((!_xr2p && !_rgb2p) || !_tex || !_surface) return NO;
+    IOSurfaceRef sf = (IOSurfaceRef)_surface;
+    unsigned w = MIN(_shape.width, (unsigned)IOSurfaceGetWidthOfPlane(sf, 0)), h = MIN(_shape.height, (unsigned)IOSurfaceGetHeightOfPlane(sf, 0));
+    uint8_t *px = (w && h) ? malloc((size_t)w * h * 4) : NULL;
+@@ -2561,7 +2581,14 @@
+       for (unsigned y = 0; p0 && p1 && y < h; y++) {
+          const uint8_t *s = px + (size_t)y * w * 4;
+          uint8_t *d0 = p0 + y * r0, *d1 = p1 + y * r1;
+-         for (unsigned x = 0; x < w; x++) {
++         if (_rgb2p) {
++            size_t e0 = IOSurfaceGetBytesPerElementOfPlane(sf, 0);
++            for (unsigned x = 0; x < w; x++) {
++               if (e0 >= 4) { d0[4 * x] = s[4 * x + 2]; d0[4 * x + 1] = s[4 * x + 1]; d0[4 * x + 2] = s[4 * x]; d0[4 * x + 3] = 255; }
++               else { d0[3 * x] = s[4 * x + 2]; d0[3 * x + 1] = s[4 * x + 1]; d0[3 * x + 2] = s[4 * x]; }
++               d1[x] = s[4 * x + 3];
++            }
++         } else for (unsigned x = 0; x < w; x++) {
+             uint32_t v = (384u + 2u * s[4 * x]) | (384u + 2u * s[4 * x + 1]) << 10 | (384u + 2u * s[4 * x + 2]) << 20;
+             d0[4 * x] = (uint8_t)v; d0[4 * x + 1] = (uint8_t)(v >> 8); d0[4 * x + 2] = (uint8_t)(v >> 16); d0[4 * x + 3] = (uint8_t)(v >> 24);
+             d1[x] = s[4 * x + 3];
+@@ -2581,7 +2608,7 @@
+ - (struct rwa_texture *)rwaTexture
+ {
+    if (_parent) { [_parent rwaTexture]; return _tex; }
+-   if (_xr2p && _tex && _surface) {
++   if ((_xr2p || _rgb2p) && _tex && _surface) {
+       IOSurfaceRef sf = (IOSurfaceRef)_surface;
+       uint32_t seed = IOSurfaceGetSeed(sf);
+       _xrUses++;
+@@ -2602,7 +2629,18 @@
+                for (int v = 0; v < 1024; v++) { int c = (v - 384) * 255 / 510; lut[v] = (uint8_t)(c < 0 ? 0 : c > 255 ? 255 : c); }
+                lut_ready = 1;
+             }
+-            for (unsigned y = 0; y < h; y++) {
++            if (_rgb2p) {
++               size_t e0 = IOSurfaceGetBytesPerElementOfPlane(sf, 0);
++               for (unsigned y = 0; y < h; y++) {
++                  const uint8_t *s0 = p0 + y * r0, *s1 = p1 + y * r1;
++                  uint8_t *o = out + (size_t)y * w * 4;
++                  for (unsigned x = 0; x < w; x++) {
++                     if (e0 >= 4) { o[4 * x] = s0[4 * x + 2]; o[4 * x + 1] = s0[4 * x + 1]; o[4 * x + 2] = s0[4 * x]; }
++                     else { o[4 * x] = s0[3 * x + 2]; o[4 * x + 1] = s0[3 * x + 1]; o[4 * x + 2] = s0[3 * x]; }
++                     o[4 * x + 3] = s1[x];
++                  }
++               }
++            } else for (unsigned y = 0; y < h; y++) {
+                const uint8_t *s0 = p0 + y * r0, *s1 = p1 + y * r1;
+                uint8_t *o = out + (size_t)y * w * 4;
+                for (unsigned x = 0; x < w; x++) {
+diff --git a/air/air_metal.c b/air/air_metal.c
+--- a/air/air_metal.c
++++ b/air/air_metal.c
+@@ -1208,6 +1208,7 @@
+     * render server builds its deep-colour pipelines in these whatever the device answers, and a refusal aborts the server
+     * ("Metal failed to build render pipeline", the first live backboardd runs). */
+    { 550, "MTLPixelFormatRGB10A8_2P_XR10 (as BGRA8)",  PIPE_FORMAT_B8G8R8A8_UNORM },
++   { 542, "MTLPixelFormatRGB8_444_2P (as BGRA8)",     PIPE_FORMAT_B8G8R8A8_UNORM },
+    { 552, "MTLPixelFormatBGRA10_XR (as RGBA16Float)",   PIPE_FORMAT_R16G16B16A16_FLOAT },
+    { 553, "MTLPixelFormatBGRA10_XR_sRGB (as RGBA16Float)", PIPE_FORMAT_R16G16B16A16_FLOAT },
+    { 554, "MTLPixelFormatBGR10_XR (as BGRA8)",         PIPE_FORMAT_B8G8R8A8_UNORM },
