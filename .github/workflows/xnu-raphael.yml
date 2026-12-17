@@ -79,9 +79,15 @@ jobs:
           cp "$RPS/0268-stage-sweet-scanout.sh" "$PDIR/zz-raphael-0268-stage.sh"
           cp "$RPS/0274-stage-raphael-dsi.sh" "$PDIR/zz-raphael-0274-stage.sh"
 
-          # 3) local fixes, applied last
+          # 3) local fixes, applied last (0005+ must sort after zz-raphael-*; zz-fix-* sorts before it)
           if [ -d fixes ] && ls fixes/*.patch >/dev/null 2>&1; then
-            for f in fixes/*.patch; do cp "$f" "$PDIR/zz-fix-$(basename "$f")"; done
+            for f in fixes/*.patch; do
+              base=$(basename "$f")
+              case "$base" in
+                0005-*) cp "$f" "$PDIR/zz-raphael-zzfix-$base";;
+                *) cp "$f" "$PDIR/zz-fix-$base";;
+              esac
+            done
           fi
 
           # 4) runner-environment workarounds, see .ci/*.py for the reasoning
