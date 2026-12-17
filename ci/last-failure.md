@@ -1,6 +1,6 @@
-# build failure 50030485614
+# build failure 50032426445
 
-sha: dc1bdf3a117f26b3e690666beab7fe3b5bbeb9cf
+sha: 40abcddd354e7e6f115b0f5b11227468ec62432c
 
 ## compile errors
 ```
@@ -14,12 +14,12 @@ sha: dc1bdf3a117f26b3e690666beab7fe3b5bbeb9cf
 error: makedefs/MakeInc.def: patch does not apply
 [33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/remove_applefeatures_include.patch (already upstream, previously applied, or malformed): error: patch failed: osfmk/vm/vm_resident.c:61
 error: osfmk/vm/vm_resident.c: patch does not apply
-[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0005-scanout-ios26-bgra.patch (already upstream, previously applied, or malformed): error: corrupt patch at line 23
+[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0005-scanout-ios26-bgra.patch (already upstream, previously applied, or malformed): error: patch failed: iokit/Kernel/arm/SweetFramebuffer.cpp:2449
+error: iokit/Kernel/arm/SweetFramebuffer.cpp: patch does not apply
 [31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0005-scanout-ios26-bgra.patch
 ```
 ## build.log tail
 ```
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0240-beryllium-fb-scanout-gpu-blit.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0241-beryllium-fb-scanout-blit-async.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0242-beryllium-fb-backlight-follows-ios.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-bergamota-0243-beryllium-fb-backlight-service.patch
@@ -67,6 +67,7 @@ error: osfmk/vm/vm_resident.c: patch does not apply
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0002-sweet-ios26-dump.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0003-hfs-event-timing-alias.patch
 [35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0004-sweet-amfi-entity-unescape.patch
-[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0005-scanout-ios26-bgra.patch (already upstream, previously applied, or malformed): error: corrupt patch at line 23
+[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0005-scanout-ios26-bgra.patch (already upstream, previously applied, or malformed): error: patch failed: iokit/Kernel/arm/SweetFramebuffer.cpp:2449
+error: iokit/Kernel/arm/SweetFramebuffer.cpp: patch does not apply
 [31;01m[error] [39;49;00mour patch does not apply: /Users/runner/work/raphael-ios26-kernel/raphael-ios26-kernel/dxb/patches/26.0/zz-fix-0005-scanout-ios26-bgra.patch
 ```
