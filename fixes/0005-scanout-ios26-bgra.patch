@@ -1,0 +1,22 @@
+From: raphael-ios26 <local>
+Subject: fb: accept iOS 26 0x26424741 BGRA surfaces for GPU scanout
+
+The iOS 26 Metal compositor creates its canvas surfaces with IOSurface
+pixel format 0x26424741 (1125x2436, bpr 4544, planes 1).  sweetfb's copy
+path already renders this format correctly, but scanoutPresent() only
+accepts the older 0x42475241 ('BGRA') constant, so every frame fell back
+to the ~57 ms CPU copy.  Accept both spellings of the BGRA layout so the
+display stream can scan the IOSurface in place via SMMU/QSEED3.
+
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -2449,7 +2449,8 @@ AppleCLCD::scanoutPresent(SweetSurface *s, uint32_t id, int32_t sx, int32_t sy, int32_t dx, int32_t dy,
+ 	}
+ 	if (sx != 0 || sy != 0 || dx != 0 || dy != 0 || w != (int32_t)fLogicalW || h != (int32_t)fLogicalH ||
+-	    s->width != fLogicalW || s->height != fLogicalH || s->pixelFormat != SWEET_FB_FORMAT_BGRA ||
++	    s->width != fLogicalW || s->height != fLogicalH ||
++	    (s->pixelFormat != SWEET_FB_FORMAT_BGRA && s->pixelFormat != 0x26424741u) ||
+ 	    s->bytesPerElement != 4 || s->elementWidth != 1 || s->elementHeight != 1 || s->planeCount > 1 ||
+ 	    s->bytesPerRow < s->width * 4 || s->bytesPerRow > 0xffff || (s->offset & 0xf) != 0) {
+ 		return zcDecline(22, "scanout: not a lone full-canvas BGRA surface", id);
