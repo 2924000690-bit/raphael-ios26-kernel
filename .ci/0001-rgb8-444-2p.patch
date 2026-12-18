@@ -18,22 +18,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
                    if (!xr) xr = [NSMutableSet set];
                    [xr addObject:root];
                    continue;
-@@ -2317,6 +2318,14 @@
- 
- 
- // ---- texture / sampler / render pipeline ----------------------------------------------------------------------------
-+// Xcode 26 SDK no longer exposes MTLTextureViewDescriptor; declare the message shape we use.
-+@interface BGMTLTVDescShim : NSObject
-+- (NSUInteger)pixelFormat;
-+- (NSUInteger)textureType;
-+- (NSRange)levelRange;
-+- (NSRange)sliceRange;
-+- (MTLTextureSwizzleChannels)swizzle;
-+@end
- @implementation BGMTLTexture
- + (void)load { ensure_protocol(self, "MTLTexture"); ensure_protocol(self, "MTLTextureImplementation"); }
- - (instancetype)initWithBGDevice:(BGMTLDevice *)device descriptor:(MTLTextureDescriptor *)d
-@@ -2375,6 +2384,25 @@
+@@ -2375,6 +2376,25 @@
        }
        bgmtl_note_line(line);
     }
@@ -59,7 +44,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     if (surface) {
        _shape.usage |= 5;   /* a drawable is rendered into and may be sampled whatever CA asked for (MTLTextureUsageRenderTarget | ShaderRead) */
        /* a CAMetalLayer drawable: CoreAnimation made the IOSurface and sends the device this one message; the texture IS that memory */
-@@ -2392,10 +2420,10 @@
+@@ -2392,10 +2412,10 @@
         * two-plane MTLPixelFormatRGB10A8_2P_XR10 surfaces: XR10 RGB in plane 0, 8-bit alpha in plane 1. The Adreno has no such
         * format and libbgair imports one plane at most, so the texture gets its own BGRA8 memory (550's stand-in) and the
         * surface is decoded into it when it changes (rwaTexture). Refused before: ~600 layers in 2 minutes, all dropped. */
@@ -72,23 +57,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
        }
        if (bg_xr10log() && [d pixelFormat] == 550)
           bg_xr10_note("xr10 wrap surface %u tex %p %ux%u planes %zu usage 0x%lx: %s", IOSurfaceGetID((IOSurfaceRef)surface), (void *)self,
-@@ -2479,11 +2507,12 @@
- {
-    return [self bgViewWithPixelFormat:pf textureType:tt levels:lv slices:sl swizzle:sw];
- }
--- (id)newTextureViewWithDescriptor:(MTLTextureViewDescriptor *)d
-+- (id)newTextureViewWithDescriptor:(id)d
- {
-    if (!d) return nil;
--   return [self bgViewWithPixelFormat:[d pixelFormat] textureType:[d textureType] levels:[d levelRange] slices:[d sliceRange]
--                              swizzle:[d swizzle]];
-+   BGMTLTVDescShim *vd = (BGMTLTVDescShim *)d;
-+   return [self bgViewWithPixelFormat:[vd pixelFormat] textureType:[vd textureType] levels:[vd levelRange] slices:[vd sliceRange]
-+                              swizzle:[vd swizzle]];
- }
- - (MTLTextureSwizzleChannels)swizzle { return _swizzle; }
- - (NSUInteger)parentRelativeLevel { return _parentLevel; }
-@@ -2544,7 +2573,7 @@
+@@ -2544,7 +2564,7 @@
  - (BOOL)bgXR10WriteBack
  {
     if (_parent) return [(BGMTLTexture *)_parent bgXR10WriteBack];
@@ -97,7 +66,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     IOSurfaceRef sf = (IOSurfaceRef)_surface;
     unsigned w = MIN(_shape.width, (unsigned)IOSurfaceGetWidthOfPlane(sf, 0)), h = MIN(_shape.height, (unsigned)IOSurfaceGetHeightOfPlane(sf, 0));
     uint8_t *px = (w && h) ? malloc((size_t)w * h * 4) : NULL;
-@@ -2561,7 +2590,14 @@
+@@ -2561,7 +2581,14 @@
        for (unsigned y = 0; p0 && p1 && y < h; y++) {
           const uint8_t *s = px + (size_t)y * w * 4;
           uint8_t *d0 = p0 + y * r0, *d1 = p1 + y * r1;
@@ -113,7 +82,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
              uint32_t v = (384u + 2u * s[4 * x]) | (384u + 2u * s[4 * x + 1]) << 10 | (384u + 2u * s[4 * x + 2]) << 20;
              d0[4 * x] = (uint8_t)v; d0[4 * x + 1] = (uint8_t)(v >> 8); d0[4 * x + 2] = (uint8_t)(v >> 16); d0[4 * x + 3] = (uint8_t)(v >> 24);
              d1[x] = s[4 * x + 3];
-@@ -2581,7 +2617,7 @@
+@@ -2581,7 +2608,7 @@
  - (struct rwa_texture *)rwaTexture
  {
     if (_parent) { [_parent rwaTexture]; return _tex; }
@@ -122,7 +91,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
        IOSurfaceRef sf = (IOSurfaceRef)_surface;
        uint32_t seed = IOSurfaceGetSeed(sf);
        _xrUses++;
-@@ -2602,7 +2638,18 @@
+@@ -2602,7 +2629,18 @@
                 for (int v = 0; v < 1024; v++) { int c = (v - 384) * 255 / 510; lut[v] = (uint8_t)(c < 0 ? 0 : c > 255 ? 255 : c); }
                 lut_ready = 1;
              }
