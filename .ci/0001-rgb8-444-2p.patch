@@ -380,7 +380,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     if (surface) {
        _shape.usage |= 5;   /* a drawable is rendered into and may be sampled whatever CA asked for (MTLTextureUsageRenderTarget | ShaderRead) */
        /* a CAMetalLayer drawable: CoreAnimation made the IOSurface and sends the device this one message; the texture IS that memory */
-@@ -2392,12 +2578,17 @@
+@@ -2392,12 +2578,28 @@
         * two-plane MTLPixelFormatRGB10A8_2P_XR10 surfaces: XR10 RGB in plane 0, 8-bit alpha in plane 1. The Adreno has no such
         * format and libbgair imports one plane at most, so the texture gets its own BGRA8 memory (550's stand-in) and the
         * surface is decoded into it when it changes (rwaTexture). Refused before: ~600 layers in 2 minutes, all dropped. */
@@ -398,11 +398,22 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
 +            BG_LOG("DIAG xr new ms=%llu t=%p sid=%u %ux%u seed=%u\n", (unsigned long long)(clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1000000), self,
 +                   (unsigned)IOSurfaceGetID((IOSurfaceRef)surface), _shape.width, _shape.height, IOSurfaceGetSeed((IOSurfaceRef)surface));
 +      }
++      if (_tex && !_surfCopy && !_xr2p && !_rgb2p && IOSurfaceGetPlaneCount((IOSurfaceRef)surface) >= 2) {   // diag14: multi-plane surface imported directly (plane 0 as BGRA8, no CPU copy)
++         static unsigned d_xrdirect; if (d_xrdirect++ < 80)
++            BG_LOG("DIAG xr direct ms=%llu t=%p sid=%u %ux%u fmt=%lu seed=%u\n", (unsigned long long)(clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1000000), self,
++                   (unsigned)IOSurfaceGetID((IOSurfaceRef)surface), _shape.width, _shape.height, (unsigned long)[d pixelFormat],
++                   IOSurfaceGetSeed((IOSurfaceRef)surface));
++      }
++      if (!_tex && [d pixelFormat] == 550) {   // diag14: why a 550 surface still took the own-memory copy path
++         static unsigned d_xrfail; if (d_xrfail++ < 20)
++            BG_LOG("DIAG xr importfail ms=%llu sid=%u %ux%u why=%s\n", (unsigned long long)(clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1000000),
++                   (unsigned)IOSurfaceGetID((IOSurfaceRef)surface), _shape.width, _shape.height, why);
++      }
 +      if (bg_xr10log() && ([d pixelFormat] == 550 || [d pixelFormat] == 542))
           bg_xr10_note("xr10 wrap surface %u tex %p %ux%u planes %zu usage 0x%lx: %s", IOSurfaceGetID((IOSurfaceRef)surface), (void *)self,
                  _shape.width, _shape.height, IOSurfaceGetPlaneCount((IOSurfaceRef)surface), (unsigned long)[d usage],
                  !_tex ? "no texture" : _xr2p ? "own memory, XR10 decode/write-back" : _surfCopy ? "own memory, plain copy" : "imported (plane 0 only)");
-@@ -2426,6 +2617,10 @@
+@@ -2426,6 +2628,10 @@
     _swizzle = [d swizzle];
     const unsigned char sw[4] = { (unsigned char)_swizzle.red, (unsigned char)_swizzle.green, (unsigned char)_swizzle.blue, (unsigned char)_swizzle.alpha };
     bg_lock(); rwa_texture_set_swizzle(_tex, sw); bg_unlock();
@@ -413,7 +424,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     return self;
  }
  
-@@ -2463,7 +2658,8 @@
+@@ -2463,7 +2669,8 @@
                                              (unsigned)sl.location, (unsigned)sl.length, s4, why, sizeof(why));
     bg_unlock();
     if (!v) { BG_LOG("texture view refused: %s\n", why); return nil; }
@@ -423,7 +434,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
  }
  - (id)newTextureViewWithPixelFormat:(NSUInteger)pf
  {
-@@ -2538,15 +2734,16 @@
+@@ -2538,15 +2745,16 @@
     return [self rwaTexture];
  }
  
@@ -448,7 +459,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     uint8_t *px = (w && h) ? malloc((size_t)w * h * 4) : NULL;
     if (!px) return YES;
     char why[256] = { 0 };
-@@ -2554,22 +2751,83 @@
+@@ -2554,22 +2762,83 @@
     bg_lock();
     int rc = rwa_texture_read(_tex, 0, 0, o, sz, px, w * 4, why, sizeof(why));
     bg_unlock();
@@ -533,7 +544,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
        if (bg_xr10log())
           bg_xr10_note("xr10 write-back surface %u tex %p %ux%u seed %u alpha %u", IOSurfaceGetID(sf), (void *)self, w, h, _surfSeed,
                  bg_alpha_count(px, (size_t)w * h));
-@@ -2581,13 +2839,15 @@
+@@ -2581,13 +2850,15 @@
  - (struct rwa_texture *)rwaTexture
  {
     if (_parent) { [_parent rwaTexture]; return _tex; }
@@ -550,7 +561,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
           // plane 0: one little-endian word per texel, B bits 0-9, G 10-19, R 20-29 in XR10 (384 = 0.0, 894 = 1.0, the
           // extended range clamped here); plane 1: one alpha byte per texel. Out: BGRA8, the stand-in format of 550.
           const uint8_t *p0 = IOSurfaceGetBaseAddressOfPlane(sf, 0), *p1 = IOSurfaceGetBaseAddressOfPlane(sf, 1);
-@@ -2602,7 +2862,19 @@
+@@ -2602,7 +2873,19 @@
                 for (int v = 0; v < 1024; v++) { int c = (v - 384) * 255 / 510; lut[v] = (uint8_t)(c < 0 ? 0 : c > 255 ? 255 : c); }
                 lut_ready = 1;
              }
@@ -571,7 +582,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
                 const uint8_t *s0 = p0 + y * r0, *s1 = p1 + y * r1;
                 uint8_t *o = out + (size_t)y * w * 4;
                 for (unsigned x = 0; x < w; x++) {
-@@ -2621,6 +2893,12 @@
+@@ -2621,6 +2904,12 @@
              const unsigned o[3] = { 0, 0, 0 }, sz[3] = { w, h, 1 };
              if (rwa_texture_write(_tex, 0, 0, o, sz, out, w * 4, why, sizeof(why)) != 0) BG_LOG("XR10 surface refresh: %s\n", why);
              bg_unlock();
@@ -584,7 +595,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
              if (bg_xr10log())
                 bg_xr10_note("xr10 decode surface %u tex %p %ux%u seed %u (had %u, used %u times since) alpha %u", IOSurfaceGetID(sf),
                        (void *)self, w, h, seed, _surfSeed, _xrUses - 1, bg_alpha_count(out, (size_t)w * h));
-@@ -2639,6 +2917,9 @@
+@@ -2639,6 +2928,9 @@
           if (rwa_texture_write(_tex, 0, 0, o, sz, (const uint8_t *)IOSurfaceGetBaseAddress(sf), (unsigned)IOSurfaceGetBytesPerRow(sf),
                                 why, sizeof(why)) != 0)
              BG_LOG("surface copy refresh: %s\n", why);
@@ -594,7 +605,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
           bg_unlock();
           IOSurfaceUnlock(sf, kIOSurfaceLockReadOnly, NULL);
        }
-@@ -2663,6 +2944,11 @@
+@@ -2663,6 +2955,11 @@
        if (rwa_texture_write(_tex, 0, 0, o, sz, (const uint8_t *)[(BGMTLBuffer *)_linSrc contents] + _linOff, (unsigned)_linBpr,
                              why, sizeof(why)) != 0)
           BG_LOG("linear texture refresh: %s\n", why);
@@ -606,7 +617,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
        bg_unlock();
     }
     return _tex;
-@@ -2678,6 +2964,11 @@
+@@ -2678,6 +2975,11 @@
     bg_lock();
     if (rwa_texture_read(_tex, 0, 0, o, sz, (uint8_t *)[(BGMTLBuffer *)_linSrc contents] + _linOff, (unsigned)_linBpr, why, sizeof(why)) != 0)
        BG_LOG("linear texture write-back: %s\n", why);
@@ -618,7 +629,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_unlock();
  }
  - (id)device { return _owner; }
-@@ -2853,11 +3144,20 @@
+@@ -2853,11 +3155,20 @@
           MTLClearColor c = [a clearColor];
           _clear_mask |= 1u << i;
           _clear_vals[i][0] = (float)c.red; _clear_vals[i][1] = (float)c.green; _clear_vals[i][2] = (float)c.blue; _clear_vals[i][3] = (float)c.alpha;
@@ -642,7 +653,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
           _clear_mask |= 1u << i;
           _clear_vals[i][0] = _clear_vals[i][1] = _clear_vals[i][2] = _clear_vals[i][3] = 0.0f;
        }
-@@ -3008,7 +3308,7 @@
+@@ -3008,7 +3319,7 @@
        w->textures[idx] = [[(BGMTLDevice *)[_cb device] bgNullTextureForType:_pipeline->_decls[i].type_known ? _pipeline->_decls[i].type : 2
                                                                      element:_pipeline->_decls[i].element] retain];
        if (idx + 1 > w->texture_count) w->texture_count = idx + 1;
@@ -673,7 +684,28 @@ diff --git a/air/air_metal.c b/air/air_metal.c
  #endif
  #include "util/format/u_format.h"
  #include "util/half_float.h"
-@@ -1208,6 +1220,7 @@
+@@ -314,12 +326,18 @@
+    return t->view_format != PIPE_FORMAT_NONE ? t->view_format : t->res->format;
+ }
+ 
+-/* the libdrm stand-in's IOSurface calls (gpu/freedreno-sweet/sweet_drm.c); struct sweet_gpu_surface_bo, first 48 bytes (ABI minor 0 layout,
+- * which every kernel minor accepts: a caller may pass and accept only these) */
++/* the libdrm stand-in's IOSurface calls (gpu/freedreno-sweet/sweet_drm.c); struct sweet_gpu_surface_bo, ABI minor 2 layout (128 bytes;
++ * the wrapper sends 48/112/128 bytes according to the kernel's INFO.abi_minor, so a zeroed 128-byte buffer is right for all three). */
++struct rwa_sbo_plane { uint32_t offset, stride, width, height; };
+ struct rwa_sbo {
+    uint32_t surface_id, handle;
+    uint64_t size, iova;
+    uint32_t offset, bytes_per_row, width, height, pixel_format, planes;
++   /* minor 1: per-plane geometry; a two-plane surface describes plane 0 here */
++   uint32_t flags, tiling, ubwc, reserved;
++   struct rwa_sbo_plane plane[3];
++   /* minor 2: writable alias, not used */
++   uint64_t alias_addr, alias_size;
+ };
+ extern int sweet_drm_surface_bo(int fd, struct rwa_sbo *io);
+ extern int sweet_drm_bo_sync(int fd, uint32_t handle, uint64_t offset, uint64_t size);
+@@ -1208,6 +1226,7 @@
      * render server builds its deep-colour pipelines in these whatever the device answers, and a refusal aborts the server
      * ("Metal failed to build render pipeline", the first live backboardd runs). */
     { 550, "MTLPixelFormatRGB10A8_2P_XR10 (as BGRA8)",  PIPE_FORMAT_B8G8R8A8_UNORM },
@@ -681,3 +713,58 @@ diff --git a/air/air_metal.c b/air/air_metal.c
     { 552, "MTLPixelFormatBGRA10_XR (as RGBA16Float)",   PIPE_FORMAT_R16G16B16A16_FLOAT },
     { 553, "MTLPixelFormatBGRA10_XR_sRGB (as RGBA16Float)", PIPE_FORMAT_R16G16B16A16_FLOAT },
     { 554, "MTLPixelFormatBGR10_XR (as BGRA8)",         PIPE_FORMAT_B8G8R8A8_UNORM },
+@@ -1956,7 +1975,7 @@
+       } else {
+          sr = sweet_drm_surface_bo(-1, &sb);
+       }
+-      if (sr != 0 || sb.planes > 1 || sb.bytes_per_row == 0) {
++      if (sr != 0 || (sb.planes <= 1 && sb.bytes_per_row == 0)) {
+          say(why, why_size, "the kernel would not describe IOSurface %d (error %d, planes %u, %u bytes a row): it knows nothing of an ID that "
+                             "was never made shareable", import->id, sr, sb.planes, sb.bytes_per_row);
+          free(texture);
+@@ -1967,16 +1986,34 @@
+          free(texture);
+          return NULL;
+       }
++      /* Chlorophyll: a two-plane IOSurface (CoreAnimation's MTLPixelFormatRGB10A8_2P_XR10 / RGB8_444_2P backing stores) is imported as
++       * its first plane, which for XR10 is 4 bytes a texel (10:10:10:2 packed) -- the same size as the stand-in BGRA8 the texture asks
++       * for. Both sides of this port use plane 0 as plain BGRA8 (the alpha plane 1 is not touched), so the pixels never leave the
++       * surface: the GPU renders into it and samples from it directly. Formats whose plane 0 is narrower than the stand-in (RGB8_444_2P
++       * plane 0 is one byte a texel) are refused below by the pitch check and keep the old own-memory copy path. */
++      unsigned texel = util_format_get_blocksize(fmt->pipe);
++      uint32_t imp_off = sb.offset, imp_row = sb.bytes_per_row;
++      if (sb.planes > 1) {
++         if ((sb.flags & 1u) /* SWEET_GPU_SBO_READONLY */ || sb.plane[0].stride == 0 ||
++             sb.plane[0].width < width || sb.plane[0].height < height) {
++            say(why, why_size, "IOSurface %d has %u planes; plane 0 is %ux%u, %u bytes a row, flags 0x%x and cannot stand in for the texture",
++                import->id, sb.planes, sb.plane[0].width, sb.plane[0].height, sb.plane[0].stride, sb.flags);
++            free(texture);
++            return NULL;
++         }
++         imp_off = sb.plane[0].offset;
++         imp_row = sb.plane[0].stride;
++      }
+       struct winsys_handle whandle = {
+          .type = WINSYS_HANDLE_TYPE_KMS,
+          .handle = sb.handle,
+-         .stride = sb.bytes_per_row,
+-         .offset = sb.offset,
++         .stride = imp_row,
++         .offset = imp_off,
+          .size = sb.size,
+          .modifier = DRM_FORMAT_MOD_LINEAR,
+       };
+       texture->surface_handle = sb.handle;
+-      struct rwa_surface_import real = { .id = import->id, .offset = sb.offset, .row_bytes = sb.bytes_per_row };
++      struct rwa_surface_import real = { .id = import->id, .offset = imp_off, .row_bytes = imp_row };
+       import = &real;
+ 
+       /*
+@@ -1988,7 +2025,6 @@
+        * own surfaces are aligned to exactly that (MINISURF_ROW_ALIGN), so this is an
+        * agreement between two trees and not a hurdle.
+        */
+-      unsigned texel = util_format_get_blocksize(fmt->pipe);
+       if (import->row_bytes < width * texel) {
+          say(why, why_size, "IOSurface %d has %u bytes a row, and %u texels of %u bytes "
+                             "need at least %u: this GPU's import refuses a pitch narrower "
