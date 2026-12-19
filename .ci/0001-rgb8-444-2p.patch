@@ -102,7 +102,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
 +            if ((w->kind == BG_WORK_DRAW || w->kind == BG_WORK_CLEAR) && w->color_count && w->color[0]) {
 +               BGMTLTexture *root = (BGMTLTexture *)w->color[0];
 +               while (root && root->_parent) root = root->_parent;
-+               if (root && root->_tex && [root pixelFormat] == 550 && [root width] <= 256 && [root height] <= 256 && ![root iosurface]) {
++               if (root && [root pixelFormat] == 550 && [root width] <= 256 && [root height] <= 256 && ![root iosurface]) {
 +                  if (!gset) gset = [NSMutableSet set];
 +                  [gset addObject:root];
 +               }
