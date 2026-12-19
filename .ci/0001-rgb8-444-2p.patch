@@ -104,7 +104,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_return_slot(self, _queue);
     BGMTLDevice *dev = (BGMTLDevice *)[_queue device];
     (void)dev;
-@@ -1915,6 +1937,7 @@
+@@ -1915,28 +1937,40 @@
        if (_status == 4) [t bgLinearWriteBack];
        [t bgLinearPending:-1];
     }
@@ -112,12 +112,16 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     [_linWritten removeAllObjects];
     // what the GPU wrote into an IOSurface becomes visible to the compositor before the drawable is presented
     // In the compositor (backboardd, BGMTL_BB) the IOSurfaces drawn into are its own framebuffers: the GPU writes DRAM, the display
-@@ -1922,21 +1945,29 @@
+    // reads DRAM, the CPU never touches them, so neither the cache clean nor the seed bump below is needed -- and each was a kernel
     // round trip per attachment per commit over 10 MB surfaces (the largest cost in the first Metal-compositor profiles).
     static int in_compositor = -1;
-    if (in_compositor < 0) in_compositor = getenv("BGMTL_BB") != NULL;
+-   if (in_compositor < 0) in_compositor = getenv("BGMTL_BB") != NULL;
 -   if (_status == 4 && !in_compositor) {
 -      NSMutableSet *written = nil, *xr = nil;
++   // diag8: on raphael nothing sets BGMTL_BB for backboardd (no bgl-launch / bgmtl-env inject), so the compositor ran
++   // with the non-compositor path: sweet_drm_bo_sync + IOSurfaceLock/Unlock on every colour attachment after every commit.
++   // k110: backboardd's completion block spent ~47 ms there per commit, saturating its serial completion queue (lag ~2.4 s).
++   if (in_compositor < 0) in_compositor = getenv("BGMTL_BB") != NULL || !strcmp(getprogname(), "backboardd");
 +   if (_status == 4) {
 +      NSMutableSet *written = nil, *xr = nil, *sc = nil;
        for (BGWork *w in _work)
@@ -146,7 +150,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
                 rwa_texture_flush_surface([t rwaTexture]);
                 if ([t iosurface]) {
                    if (!written) written = [NSMutableSet set];
-@@ -1946,12 +1977,105 @@
+@@ -1946,12 +1980,105 @@
        // A GPU write does not change an IOSurface's seed, but consumers cache by it: the ES compositor re-uploads a surface it
        // copied only when the seed moved, so a CAMetalLayer drawable (Mercury: three of them in turn) kept showing the frame it
        // held one cycle earlier and animations stepped back and forth. A write lock/unlock is the defined way to bump the seed.
@@ -258,7 +262,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     // Chlorophyll debugging (/private/var/tmp/bgmtl.dumpatt with the trace): the textures that "downsample" draws sample, read
     // sparsely (every Nth row and column, so the long side is ~256) into /private/var/tmp/att/src-SEQ-WxH-fmt.raw (BGRA).
     if (bg_trace() && _status == 4 && access("/private/var/tmp/bgmtl.dumpatt", F_OK) == 0) {
-@@ -2317,6 +2441,66 @@
+@@ -2317,6 +2444,66 @@
  
  
  // ---- texture / sampler / render pipeline ----------------------------------------------------------------------------
@@ -325,7 +329,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
  @implementation BGMTLTexture
  + (void)load { ensure_protocol(self, "MTLTexture"); ensure_protocol(self, "MTLTextureImplementation"); }
  - (instancetype)initWithBGDevice:(BGMTLDevice *)device descriptor:(MTLTextureDescriptor *)d
-@@ -2328,6 +2512,17 @@
+@@ -2328,6 +2515,17 @@
     BG_TRACE("texture %lux%lu fmt %lu type %lu usage %lu storage %lu %s\n", (unsigned long)d.width, (unsigned long)d.height,
              (unsigned long)d.pixelFormat, (unsigned long)d.textureType, (unsigned long)d.usage, (unsigned long)d.storageMode,
              surface ? "iosurface" : "own memory");
@@ -343,7 +347,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     self = [super init];
     if (!self) return nil;
     if (![device rwa] || !d) { [self release]; return nil; }
-@@ -2375,6 +2570,25 @@
+@@ -2375,6 +2573,25 @@
        }
        bgmtl_note_line(line);
     }
@@ -369,7 +373,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     if (surface) {
        _shape.usage |= 5;   /* a drawable is rendered into and may be sampled whatever CA asked for (MTLTextureUsageRenderTarget | ShaderRead) */
        /* a CAMetalLayer drawable: CoreAnimation made the IOSurface and sends the device this one message; the texture IS that memory */
-@@ -2387,17 +2601,21 @@
+@@ -2387,17 +2604,21 @@
           char why2[512] = { 0 };
           _tex = rwa_texture_create([device rwa], &_shape, why2, sizeof(why2));
           if (_tex) _surfCopy = YES;
@@ -395,7 +399,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
           bg_xr10_note("xr10 wrap surface %u tex %p %ux%u planes %zu usage 0x%lx: %s", IOSurfaceGetID((IOSurfaceRef)surface), (void *)self,
                  _shape.width, _shape.height, IOSurfaceGetPlaneCount((IOSurfaceRef)surface), (unsigned long)[d usage],
                  !_tex ? "no texture" : _xr2p ? "own memory, XR10 decode/write-back" : _surfCopy ? "own memory, plain copy" : "imported (plane 0 only)");
-@@ -2408,6 +2626,8 @@
+@@ -2408,6 +2629,8 @@
        bg_lock();
        _tex = rwa_texture_create([device rwa], &_shape, why, sizeof(why));
        bg_unlock();
@@ -404,7 +408,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     }
     if (!_tex) {
        BG_LOG("texture refused: %s\n", why);
-@@ -2418,6 +2638,11 @@
+@@ -2418,6 +2641,11 @@
        return nil;
     }
     _owner = device;
@@ -416,7 +420,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     if (!surface || _surfCopy) {
        __atomic_add_fetch(&g_bg_tex_n, 1, __ATOMIC_RELAXED);
        __atomic_add_fetch(&g_bg_tex_bytes, bg_tex_bytes(&_shape), __ATOMIC_RELAXED);
-@@ -2463,7 +2688,17 @@
+@@ -2463,7 +2691,17 @@
                                              (unsigned)sl.location, (unsigned)sl.length, s4, why, sizeof(why));
     bg_unlock();
     if (!v) { BG_LOG("texture view refused: %s\n", why); return nil; }
@@ -435,7 +439,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
  }
  - (id)newTextureViewWithPixelFormat:(NSUInteger)pf
  {
-@@ -2494,6 +2729,11 @@
+@@ -2494,6 +2732,11 @@
     if (_tex && !_parent && (!_surface || _surfCopy)) {
        __atomic_sub_fetch(&g_bg_tex_n, 1, __ATOMIC_RELAXED);
        __atomic_sub_fetch(&g_bg_tex_bytes, bg_tex_bytes(&_shape), __ATOMIC_RELAXED);
@@ -447,7 +451,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     }
     if (_surface) CFRelease(_surface);
     [_parent release];
-@@ -2538,15 +2778,16 @@
+@@ -2538,15 +2781,16 @@
     return [self rwaTexture];
  }
  
@@ -472,7 +476,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     uint8_t *px = (w && h) ? malloc((size_t)w * h * 4) : NULL;
     if (!px) return YES;
     char why[256] = { 0 };
-@@ -2554,6 +2795,45 @@
+@@ -2554,6 +2798,45 @@
     bg_lock();
     int rc = rwa_texture_read(_tex, 0, 0, o, sz, px, w * 4, why, sizeof(why));
     bg_unlock();
@@ -518,7 +522,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     if (rc != 0) { BG_LOG("XR10 write-back: %s\n", why); free(px); return YES; }
     if (IOSurfaceLock(sf, 0, NULL) == 0) {
        uint8_t *p0 = IOSurfaceGetBaseAddressOfPlane(sf, 0), *p1 = IOSurfaceGetBaseAddressOfPlane(sf, 1);
-@@ -2561,15 +2841,73 @@
+@@ -2561,15 +2844,73 @@
        for (unsigned y = 0; p0 && p1 && y < h; y++) {
           const uint8_t *s = px + (size_t)y * w * 4;
           uint8_t *d0 = p0 + y * r0, *d1 = p1 + y * r1;
@@ -593,7 +597,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
        if (bg_xr10log())
           bg_xr10_note("xr10 write-back surface %u tex %p %ux%u seed %u alpha %u", IOSurfaceGetID(sf), (void *)self, w, h, _surfSeed,
                  bg_alpha_count(px, (size_t)w * h));
-@@ -2581,13 +2919,15 @@
+@@ -2581,13 +2922,15 @@
  - (struct rwa_texture *)rwaTexture
  {
     if (_parent) { [_parent rwaTexture]; return _tex; }
@@ -610,7 +614,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
           // plane 0: one little-endian word per texel, B bits 0-9, G 10-19, R 20-29 in XR10 (384 = 0.0, 894 = 1.0, the
           // extended range clamped here); plane 1: one alpha byte per texel. Out: BGRA8, the stand-in format of 550.
           const uint8_t *p0 = IOSurfaceGetBaseAddressOfPlane(sf, 0), *p1 = IOSurfaceGetBaseAddressOfPlane(sf, 1);
-@@ -2602,7 +2942,19 @@
+@@ -2602,7 +2945,19 @@
                 for (int v = 0; v < 1024; v++) { int c = (v - 384) * 255 / 510; lut[v] = (uint8_t)(c < 0 ? 0 : c > 255 ? 255 : c); }
                 lut_ready = 1;
              }
@@ -631,7 +635,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
                 const uint8_t *s0 = p0 + y * r0, *s1 = p1 + y * r1;
                 uint8_t *o = out + (size_t)y * w * 4;
                 for (unsigned x = 0; x < w; x++) {
-@@ -2616,11 +2968,49 @@
+@@ -2616,11 +2971,49 @@
           }
           IOSurfaceUnlock(sf, kIOSurfaceLockReadOnly, NULL);
           if (out) {
@@ -681,7 +685,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
              if (bg_xr10log())
                 bg_xr10_note("xr10 decode surface %u tex %p %ux%u seed %u (had %u, used %u times since) alpha %u", IOSurfaceGetID(sf),
                        (void *)self, w, h, seed, _surfSeed, _xrUses - 1, bg_alpha_count(out, (size_t)w * h));
-@@ -2639,6 +3029,9 @@
+@@ -2639,6 +3032,9 @@
           if (rwa_texture_write(_tex, 0, 0, o, sz, (const uint8_t *)IOSurfaceGetBaseAddress(sf), (unsigned)IOSurfaceGetBytesPerRow(sf),
                                 why, sizeof(why)) != 0)
              BG_LOG("surface copy refresh: %s\n", why);
@@ -691,7 +695,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
           bg_unlock();
           IOSurfaceUnlock(sf, kIOSurfaceLockReadOnly, NULL);
        }
-@@ -2663,6 +3056,31 @@
+@@ -2663,6 +3059,31 @@
        if (rwa_texture_write(_tex, 0, 0, o, sz, (const uint8_t *)[(BGMTLBuffer *)_linSrc contents] + _linOff, (unsigned)_linBpr,
                              why, sizeof(why)) != 0)
           BG_LOG("linear texture refresh: %s\n", why);
@@ -723,7 +727,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
        bg_unlock();
     }
     return _tex;
-@@ -2678,6 +3096,15 @@
+@@ -2678,6 +3099,15 @@
     bg_lock();
     if (rwa_texture_read(_tex, 0, 0, o, sz, (uint8_t *)[(BGMTLBuffer *)_linSrc contents] + _linOff, (unsigned)_linBpr, why, sizeof(why)) != 0)
        BG_LOG("linear texture write-back: %s\n", why);
@@ -739,7 +743,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_unlock();
  }
  - (id)device { return _owner; }
-@@ -2725,6 +3152,10 @@
+@@ -2725,6 +3155,10 @@
     char why[256] = { 0 };
     bg_lock();
     if (rwa_texture_write(_tex, (unsigned)level, (unsigned)slice, o, sz, bytes, bpr, why, sizeof(why)) != 0) BG_LOG("replaceRegion: %s\n", why);
@@ -750,7 +754,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_unlock();
  }
  - (void)replaceRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level withBytes:(const void *)bytes bytesPerRow:(NSUInteger)bpr
-@@ -2740,6 +3171,10 @@
+@@ -2740,6 +3174,10 @@
     char why[256] = { 0 };
     bg_lock();
     if (rwa_texture_read(_tex, (unsigned)level, (unsigned)slice, o, sz, bytes, bpr, why, sizeof(why)) != 0) BG_LOG("getBytes: %s\n", why);
@@ -761,7 +765,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_unlock();
  }
  - (void)getBytes:(void *)bytes bytesPerRow:(NSUInteger)bpr fromRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level
-@@ -2853,11 +3288,20 @@
+@@ -2853,11 +3291,20 @@
           MTLClearColor c = [a clearColor];
           _clear_mask |= 1u << i;
           _clear_vals[i][0] = (float)c.red; _clear_vals[i][1] = (float)c.green; _clear_vals[i][2] = (float)c.blue; _clear_vals[i][3] = (float)c.alpha;
@@ -785,7 +789,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
           _clear_mask |= 1u << i;
           _clear_vals[i][0] = _clear_vals[i][1] = _clear_vals[i][2] = _clear_vals[i][3] = 0.0f;
        }
-@@ -3008,7 +3452,7 @@
+@@ -3008,7 +3455,7 @@
        w->textures[idx] = [[(BGMTLDevice *)[_cb device] bgNullTextureForType:_pipeline->_decls[i].type_known ? _pipeline->_decls[i].type : 2
                                                                      element:_pipeline->_decls[i].element] retain];
        if (idx + 1 > w->texture_count) w->texture_count = idx + 1;
@@ -794,7 +798,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     }
     w->color_count = _ncolor;
     for (unsigned i = 0; i < _ncolor; i++) w->color[i] = [_color[i] retain];
-@@ -3020,6 +3464,49 @@
+@@ -3020,6 +3467,49 @@
     if (_have_range) { w->have_range = YES; w->depth_range[0] = _range[0]; w->depth_range[1] = _range[1]; }
     w->primitive = prim; w->vstart = start; w->vcount_verts = count; w->instances = inst; w->base_instance = bi;
     w->index_buffer = [ib retain]; w->index_type = it; w->index_offset = io; w->base_vertex = bv;
