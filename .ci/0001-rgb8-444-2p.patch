@@ -427,7 +427,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
 +   if (_ncolor && _color[0]) {
 +      BGMTLTexture *root = (BGMTLTexture *)_color[0];
 +      while (root && root->_parent) root = root->_parent;
-+      if (root && root->_linSrc && root->_shape.pixel_format == 80 && root->_shape.width <= 256 && root->_shape.height <= 256) {
++      if (root && [root buffer] && [root pixelFormat] == 80 && [root width] <= 256 && [root height] <= 256) {
 +         static unsigned diag_icondraw;
 +         if (diag_icondraw++ < 220) {
 +            id tx0 = w->texture_count > 0 ? w->textures[0] : nil, tx1 = w->texture_count > 1 ? w->textures[1] : nil;
