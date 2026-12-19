@@ -290,7 +290,28 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
                 const uint8_t *s0 = p0 + y * r0, *s1 = p1 + y * r1;
                 uint8_t *o = out + (size_t)y * w * 4;
                 for (unsigned x = 0; x < w; x++) {
-@@ -2621,6 +2731,9 @@
+@@ -2616,11 +2726,30 @@
+          }
+          IOSurfaceUnlock(sf, kIOSurfaceLockReadOnly, NULL);
+          if (out) {
++            if (_rgb2p) {
++               static unsigned d542g;
++               if (d542g++ < 40) {
++                  char g[4 * 4 * 9]; size_t gn = 0;
++                  for (unsigned gy = 0; gy < 4; gy++) {
++                     unsigned yy = (unsigned)((size_t)h * (2 * gy + 1) / 8);
++                     for (unsigned gx = 0; gx < 4; gx++) {
++                        unsigned xx = (unsigned)((size_t)w * (2 * gx + 1) / 8);
++                        const uint8_t *q = out + (size_t)yy * w * 4 + (size_t)xx * 4;
++                        gn += snprintf(g + gn, sizeof(g) - gn, "%02x%02x%02x ", q[2], q[1], q[0]);
++                     }
++                     g[gn - 1] = '|'; g[gn] = 0;
++                  }
++                  BG_LOG("DIAG rgbgrid sid=%u seed=%u g=%s\n", (unsigned)IOSurfaceGetID(sf), seed, g);
++               }
++            }
+             bg_lock();
+             char why[256] = { 0 };
              const unsigned o[3] = { 0, 0, 0 }, sz[3] = { w, h, 1 };
              if (rwa_texture_write(_tex, 0, 0, o, sz, out, w * 4, why, sizeof(why)) != 0) BG_LOG("XR10 surface refresh: %s\n", why);
              bg_unlock();
@@ -300,36 +321,53 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
              if (bg_xr10log())
                 bg_xr10_note("xr10 decode surface %u tex %p %ux%u seed %u (had %u, used %u times since) alpha %u", IOSurfaceGetID(sf),
                        (void *)self, w, h, seed, _surfSeed, _xrUses - 1, bg_alpha_count(out, (size_t)w * h));
-@@ -2632,7 +2745,8 @@
-       }
-    } else if (_surfCopy && _tex && _surface) {
-       IOSurfaceRef sf = (IOSurfaceRef)_surface;
--      if (IOSurfaceLock(sf, kIOSurfaceLockReadOnly, NULL) == 0) {
-+      uint32_t seed = IOSurfaceGetSeed(sf);
-+      if ((!_surfFresh || seed != _surfSeed) && IOSurfaceLock(sf, kIOSurfaceLockReadOnly, NULL) == 0) {
-          bg_lock();
-          char why[256] = { 0 };
-          const unsigned o[3] = { 0, 0, 0 }, sz[3] = { _shape.width, _shape.height, 1 };
-@@ -2641,6 +2755,8 @@
-             BG_LOG("surface copy refresh: %s\n", why);
-          bg_unlock();
-          IOSurfaceUnlock(sf, kIOSurfaceLockReadOnly, NULL);
-+         _surfSeed = seed;
-+         _surfFresh = YES;
-       }
-    }
-    if (_ncBytes && _tex) {
-@@ -2663,6 +2779,9 @@
+@@ -2663,6 +2792,45 @@
        if (rwa_texture_write(_tex, 0, 0, o, sz, (const uint8_t *)[(BGMTLBuffer *)_linSrc contents] + _linOff, (unsigned)_linBpr,
                              why, sizeof(why)) != 0)
           BG_LOG("linear texture refresh: %s\n", why);
-+      else
++      else {
 +         BG_LOG("DIAG lin fill t=%p off %lu bpr %lu %ux%lu fmt %lu\n", self, (unsigned long)_linOff, (unsigned long)_linBpr,
 +                _shape.width, _shape.height, (unsigned long)_shape.pixel_format);
++         unsigned gw = _shape.width, gh = _shape.height;
++         const uint8_t *sp = (const uint8_t *)[(BGMTLBuffer *)_linSrc contents] + _linOff;
++         if (_shape.pixel_format == 90 && gw >= 8 && gh >= 8) {
++            static unsigned d90;
++            if (d90++ < 140) {
++               char g[4 * 4 * 9]; size_t gn = 0;
++               for (unsigned gy = 0; gy < 4; gy++) {
++                  unsigned yy = (unsigned)((size_t)gh * (2 * gy + 1) / 8);
++                  for (unsigned gx = 0; gx < 4; gx++) {
++                     unsigned xx = (unsigned)((size_t)gw * (2 * gx + 1) / 8);
++                     const uint8_t *q = sp + (size_t)yy * _linBpr + (size_t)xx * 4;
++                     unsigned v = (unsigned)q[0] | (unsigned)q[1] << 8 | (unsigned)q[2] << 16 | (unsigned)q[3] << 24;
++                     unsigned r = (v & 1023u) * 255 / 1023, gg = ((v >> 10) & 1023u) * 255 / 1023, b = ((v >> 20) & 1023u) * 255 / 1023;
++                     gn += snprintf(g + gn, sizeof(g) - gn, "%02x%02x%02x ", r, gg, b);
++                  }
++                  g[gn - 1] = '|'; g[gn] = 0;
++               }
++               BG_LOG("DIAG in90 t=%p src=%p g=%s\n", self, _linSrc, g);
++            }
++         } else if (_shape.pixel_format == 80 && gw >= 8 && gh >= 8 && gw <= 256) {
++            static unsigned d80f;
++            if (d80f++ < 60) {
++               char g[4 * 4 * 9]; size_t gn = 0;
++               for (unsigned gy = 0; gy < 4; gy++) {
++                  unsigned yy = (unsigned)((size_t)gh * (2 * gy + 1) / 8);
++                  for (unsigned gx = 0; gx < 4; gx++) {
++                     unsigned xx = (unsigned)((size_t)gw * (2 * gx + 1) / 8);
++                     const uint8_t *q = sp + (size_t)yy * _linBpr + (size_t)xx * 4;
++                     gn += snprintf(g + gn, sizeof(g) - gn, "%02x%02x%02x ", q[2], q[1], q[0]);
++                  }
++                  g[gn - 1] = '|'; g[gn] = 0;
++               }
++               BG_LOG("DIAG in80 t=%p src=%p g=%s\n", self, _linSrc, g);
++            }
++         }
++      }
        bg_unlock();
     }
     return _tex;
-@@ -2678,6 +2797,30 @@
+@@ -2678,6 +2846,30 @@
     bg_lock();
     if (rwa_texture_read(_tex, 0, 0, o, sz, (uint8_t *)[(BGMTLBuffer *)_linSrc contents] + _linOff, (unsigned)_linBpr, why, sizeof(why)) != 0)
        BG_LOG("linear texture write-back: %s\n", why);
@@ -360,7 +398,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_unlock();
  }
  - (id)device { return _owner; }
-@@ -2725,6 +2868,10 @@
+@@ -2725,6 +2917,10 @@
     char why[256] = { 0 };
     bg_lock();
     if (rwa_texture_write(_tex, (unsigned)level, (unsigned)slice, o, sz, bytes, bpr, why, sizeof(why)) != 0) BG_LOG("replaceRegion: %s\n", why);
@@ -371,7 +409,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_unlock();
  }
  - (void)replaceRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level withBytes:(const void *)bytes bytesPerRow:(NSUInteger)bpr
-@@ -2740,6 +2887,10 @@
+@@ -2740,6 +2936,10 @@
     char why[256] = { 0 };
     bg_lock();
     if (rwa_texture_read(_tex, (unsigned)level, (unsigned)slice, o, sz, bytes, bpr, why, sizeof(why)) != 0) BG_LOG("getBytes: %s\n", why);
@@ -382,6 +420,25 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
     bg_unlock();
  }
  - (void)getBytes:(void *)bytes bytesPerRow:(NSUInteger)bpr fromRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level
+@@ -3020,6 +3220,18 @@
+    if (_have_range) { w->have_range = YES; w->depth_range[0] = _range[0]; w->depth_range[1] = _range[1]; }
+    w->primitive = prim; w->vstart = start; w->vcount_verts = count; w->instances = inst; w->base_instance = bi;
+    w->index_buffer = [ib retain]; w->index_type = it; w->index_offset = io; w->base_vertex = bv;
++   if (_ncolor && _color[0]) {
++      BGMTLTexture *root = (BGMTLTexture *)_color[0];
++      while (root && root->_parent) root = root->_parent;
++      if (root && root->_linSrc && root->_shape.pixel_format == 80 && root->_shape.width <= 256 && root->_shape.height <= 256) {
++         static unsigned diag_icondraw;
++         if (diag_icondraw++ < 220) {
++            id tx0 = w->texture_count > 0 ? w->textures[0] : nil, tx1 = w->texture_count > 1 ? w->textures[1] : nil;
++            BG_LOG("DIAG icondraw dst=%p %s prim=%lu count=%lu vs=%lu inst=%lu tex0=%p tex1=%p\n", root, _pipeline->_names,
++                   (unsigned long)prim, (unsigned long)count, (unsigned long)start, (unsigned long)inst, tx0, tx1);
++         }
++      }
++   }
+    [_cb bgRecord:w];
+ }
+ - (void)drawPrimitives:(NSUInteger)p vertexStart:(NSUInteger)s vertexCount:(NSUInteger)c
 diff --git a/air/air_metal.c b/air/air_metal.c
 --- a/air/air_metal.c
 +++ b/air/air_metal.c
