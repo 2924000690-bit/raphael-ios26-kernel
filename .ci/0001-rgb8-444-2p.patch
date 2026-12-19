@@ -127,7 +127,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
 +                     if (!w->color[i]) continue;
 +                     BGMTLTexture *root = (BGMTLTexture *)w->color[i];
 +                     while (root && root->_parent) root = root->_parent;
-+                     if (!root || !root->_surface || [root pixelFormat] != 550) continue;
++                     if (!root || ![root iosurface] || [root pixelFormat] != 550) continue;
 +                     unsigned wd = (unsigned)[root width], ht = (unsigned)[root height];
 +                     if (wd < 1000 || wd > 1024 || ht < 400 || ht > 640) continue;
 +                     unsigned k = 0;
@@ -146,7 +146,7 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
 +               } else if (w->kind == BG_WORK_TEXCOPY || w->kind == BG_WORK_BUF2TEX) {
 +                  BGMTLTexture *root = (BGMTLTexture *)w->dst;
 +                  while (root && root->_parent) root = root->_parent;
-+                  if (!root || !root->_surface || [root pixelFormat] != 550) continue;
++                  if (!root || ![root iosurface] || [root pixelFormat] != 550) continue;
 +                  unsigned wd = (unsigned)[root width], ht = (unsigned)[root height];
 +                  if (wd < 1000 || wd > 1024 || ht < 400 || ht > 640) continue;
 +                  unsigned k = 0;
