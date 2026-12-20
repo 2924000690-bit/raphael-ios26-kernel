@@ -1227,17 +1227,18 @@ diff --git a/air/air_metal.c b/air/air_metal.c
        if (import->row_bytes < width * texel) {
           say(why, why_size, "IOSurface %d has %u bytes a row, and %u texels of %u bytes "
                              "need at least %u: this GPU's import refuses a pitch narrower "
-@@ -7837,6 +7873,13 @@
+@@ -7836,6 +7872,14 @@
+    return NULL;
  }
  
- void
 +/* Chlorophyll diag17: the fragment stage's framebuffer-fetch attachment mask ([[color(n)]] inputs). */
++unsigned rwa_render_fbfetch_targets(const struct rwa_render *render);
 +unsigned
 +rwa_render_fbfetch_targets(const struct rwa_render *render)
 +{
 +   return render ? render->finfo.fbfetch_targets : 0;
 +}
 +
+ void
  rwa_render_destroy(struct rwa_render *render)
  {
-    if (!render)
