@@ -1639,7 +1639,16 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
 diff --git a/air/air_metal.c b/air/air_metal.c
 --- a/air/air_metal.c
 +++ b/air/air_metal.c
-@@ -58,6 +58,18 @@
+@@ -29,6 +29,8 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
+ 
+ #include "air_metal.h"
+ 
+@@ -58,6 +60,18 @@
  void fd_screen_memory_stats(struct pipe_screen *pscreen, unsigned *live_bos, uint64_t *live_bytes, uint64_t *mapped_bytes,
                              unsigned *cached_bos, uint64_t *cached_bytes);
  void fd_screen_trim(struct pipe_screen *pscreen);
@@ -1658,7 +1667,7 @@ diff --git a/air/air_metal.c b/air/air_metal.c
  #endif
  #include "util/format/u_format.h"
  #include "util/half_float.h"
-@@ -314,12 +326,18 @@
+@@ -314,12 +328,18 @@
     return t->view_format != PIPE_FORMAT_NONE ? t->view_format : t->res->format;
  }
  
@@ -1679,7 +1688,50 @@ diff --git a/air/air_metal.c b/air/air_metal.c
  };
  extern int sweet_drm_surface_bo(int fd, struct rwa_sbo *io);
  extern int sweet_drm_bo_sync(int fd, uint32_t handle, uint64_t offset, uint64_t size);
-@@ -1208,6 +1226,7 @@
+@@ -903,6 +923,26 @@
+    return !r->overrun;
+ }
+ 
++/* diag25: write the translated NIR of the glass icon shaders as text, once per entry point */
++static void
++d25_dump_nir(const char *entry, nir_shader *nir)
++{
++   if (!entry || !nir) return;
++   if (!(strstr(entry, "fi2a2ea3") || strstr(entry, "fa16gcoha4") || strstr(entry, "fiea2fa3") ||
++         strstr(entry, "fiea2ga3") || strstr(entry, "fiea2ha3") || strstr(entry, "primitive_coverage")))
++      return;
++   static char done[24][96]; static unsigned ndone;
++   for (unsigned i = 0; i < ndone; i++) if (!strcmp(done[i], entry)) return;
++   if (ndone >= 24) return;
++   snprintf(done[ndone++], 96, "%s", entry);
++   mkdir("/private/var/tmp/t25", 0777);
++   char fn[192]; snprintf(fn, sizeof(fn), "/private/var/tmp/t25/nir_%d_%s.txt", (int)getpid(), entry);
++   FILE *f = fopen(fn, "w");
++   if (!f) return;
++   nir_print_shader(nir, f);
++   fclose(f);
++}
++
+ /* air_to_nir, through the device's translation cache when it has one */
+ static nir_shader *
+ air_to_nir_cached(struct rwa_device *device, void *mem_ctx, const void *bitcode, size_t size, const char *entry,
+@@ -921,6 +961,7 @@
+       if (blob_read_uint32(&r) == AIR_CACHE_MAGIC && air_info_read(mem_ctx, &r, &cached)) {
+          nir_shader *nir = nir_deserialize(mem_ctx, device->nir_options, &r);
+          if (nir && !r.overrun) {
++            d25_dump_nir(entry, nir);
+             *info = cached;
+             free(data);
+             return nir;
+@@ -932,6 +973,7 @@
+    nir_shader *nir = air_to_nir(mem_ctx, bitcode, size, entry, o, device->nir_options, info, error);
+    if (!nir)
+       return NULL;
++   d25_dump_nir(entry, nir);
+    struct blob b;
+    blob_init(&b);
+    blob_write_uint32(&b, AIR_CACHE_MAGIC);
+@@ -1208,6 +1250,7 @@
      * render server builds its deep-colour pipelines in these whatever the device answers, and a refusal aborts the server
      * ("Metal failed to build render pipeline", the first live backboardd runs). */
     { 550, "MTLPixelFormatRGB10A8_2P_XR10 (as BGRA8)",  PIPE_FORMAT_B8G8R8A8_UNORM },
@@ -1687,7 +1739,7 @@ diff --git a/air/air_metal.c b/air/air_metal.c
     { 552, "MTLPixelFormatBGRA10_XR (as RGBA16Float)",   PIPE_FORMAT_R16G16B16A16_FLOAT },
     { 553, "MTLPixelFormatBGRA10_XR_sRGB (as RGBA16Float)", PIPE_FORMAT_R16G16B16A16_FLOAT },
     { 554, "MTLPixelFormatBGR10_XR (as BGRA8)",         PIPE_FORMAT_B8G8R8A8_UNORM },
-@@ -1956,7 +1975,7 @@
+@@ -1956,7 +1999,7 @@
        } else {
           sr = sweet_drm_surface_bo(-1, &sb);
        }
@@ -1696,7 +1748,7 @@ diff --git a/air/air_metal.c b/air/air_metal.c
           say(why, why_size, "the kernel would not describe IOSurface %d (error %d, planes %u, %u bytes a row): it knows nothing of an ID that "
                              "was never made shareable", import->id, sr, sb.planes, sb.bytes_per_row);
           free(texture);
-@@ -1967,16 +1986,34 @@
+@@ -1967,16 +2010,34 @@
           free(texture);
           return NULL;
        }
@@ -1734,7 +1786,7 @@ diff --git a/air/air_metal.c b/air/air_metal.c
        import = &real;
  
        /*
-@@ -1988,7 +2025,6 @@
+@@ -1988,7 +2049,6 @@
         * own surfaces are aligned to exactly that (MINISURF_ROW_ALIGN), so this is an
         * agreement between two trees and not a hurdle.
         */
@@ -1742,7 +1794,7 @@ diff --git a/air/air_metal.c b/air/air_metal.c
        if (import->row_bytes < width * texel) {
           say(why, why_size, "IOSurface %d has %u bytes a row, and %u texels of %u bytes "
                              "need at least %u: this GPU's import refuses a pitch narrower "
-@@ -7836,6 +7872,14 @@
+@@ -7836,6 +7896,14 @@
     return NULL;
  }
  
