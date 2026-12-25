@@ -1,142 +1,39 @@
 diff --git a/src/bgmtl.m b/src/bgmtl.m
+index e1f2605..10aa87f 100644
 --- a/src/bgmtl.m
 +++ b/src/bgmtl.m
-@@ -294,6 +294,8 @@
-    float depth_range[2];
-    BOOL have_scissor;
-    unsigned scissor[4];
-+   BOOL have_vp;
-+   float vp[4];
-    // texture blits: source/destination slice+level, origins and the size of the region, buffer layout
-    unsigned clear_mask;            // BG_WORK_CLEAR: bit i = colour attachment i is MTLLoadActionClear to clear_vals[i]
-    float clear_vals[8][4];
-@@ -604,6 +606,8 @@
-    float _range[2];
-    BOOL _have_scissor;
-    unsigned _scissor[4];
-+   BOOL _have_vp;
-+   float _vp[4];
-    unsigned _d18enc;                // diag18: encoder sequence number
-    unsigned _d20_draws;             // diag20: draws recorded in this pass
- }
-@@ -2085,6 +2089,7 @@
-          dr.stencil_reference[0] = w->stencil_ref[0]; dr.stencil_reference[1] = w->stencil_ref[1];
-          if (w->have_range) dr.depth_range = w->depth_range;
-          if (w->have_scissor) dr.scissor = w->scissor;
-+         if (w->have_vp) dr.viewport = w->vp;
-          dr.vertex = (struct rwa_bindings){ .buffers = vb, .buffer_count = w->vcount };
-          dr.fragment = (struct rwa_bindings){ .buffers = fb, .buffer_count = w->count, .textures = texs, .texture_count = w->texture_count,
-                                               .samplers = smps, .sampler_count = w->sampler_count };
-@@ -3819,6 +3824,7 @@
- {
-    BG_TRACE("setViewport %g %g %g %g z %g..%g\n", v.originX, v.originY, v.width, v.height, v.znear, v.zfar);
-    _range[0] = (float)v.znear; _range[1] = (float)v.zfar; _have_range = YES;
-+   _vp[0] = (float)v.originX; _vp[1] = (float)v.originY; _vp[2] = (float)v.width; _vp[3] = (float)v.height; _have_vp = YES;
- }
- - (void)setDepthStencilState:(id)state { BG_TRACE("setDepthStencilState %p\n", state); [_depth_state release]; _depth_state = [state retain]; }
- - (void)setStencilReferenceValue:(uint32_t)v { BG_TRACE("setStencilReference %u\n", v); _stencil_ref[0] = _stencil_ref[1] = v; }
-@@ -4014,25 +4020,27 @@
-                          (unsigned)((uintptr_t)pr & 0xffffffffu), pw, ph, (unsigned)[pr pixelFormat], fl);
-                }
-             }
-+            { static unsigned d28d_n; if (d28d_n++ < 800)
-+               BG_LOG("DIAG d28d %s vp=%.1f,%.1f,%.1fx%.1f sc=%u,%u,%ux%u\n", nm,
-+                      _have_vp ? _vp[0] : -1.0, _have_vp ? _vp[1] : -1.0, _have_vp ? _vp[2] : -1.0, _have_vp ? _vp[3] : -1.0,
-+                      _have_scissor ? _scissor[0] : 0u, _have_scissor ? _scissor[1] : 0u, _have_scissor ? _scissor[2] : 0u, _have_scissor ? _scissor[3] : 0u); }
-             BG_LOG("DIAG d16 ms=%llu %s cb=%u e=%u nc=%u sc=%u pf=%u/%u/%u wm=%x/%x/%x tg=[%s|%s|%s] %s ff=%x p%lu vc%lu ic%lu%s tx=[%s]\n",
-                    d16_ms(), getprogname(), [_cb bg18Id], _d18enc, _ncolor, (_color[0] ? (unsigned)[_color[0] sampleCount] : 0u), (unsigned)rp16->_cpf[0], (unsigned)rp16->_cpf[1], (unsigned)rp16->_cpf[2],
-                    rp16->_cwm[0], rp16->_cwm[1], rp16->_cwm[2], tg[0], tg[1], tg[2], nm, rp16->_ff,
-                    (unsigned long)prim, (unsigned long)count, (unsigned long)inst, ib ? " idx" : "", tx);
--            if ((strstr(nm, "fiea") || strstr(nm, "fi2a") || strstr(nm, "fa16gcoha4")) && d16_nuni[slot] < 360) {
-+            if ((strstr(nm, "fi2a2ea3dja6gcoha4") || strstr(nm, "fi2a2ea3dfba5gcoha4") || strstr(nm, "fiea2fa3")) && d16_nuni[slot] < 360) {
-                const char *fnm = strchr(nm, '+'); fnm = fnm ? fnm + 1 : nm;
-                unsigned fi = 9999;
-                for (unsigned i = 0; i < d16_nufn[slot]; i++) if (!strcmp(d16_ufn[slot][i], fnm)) { fi = i; break; }
-                if (fi == 9999 && d16_nufn[slot] < 20) { fi = d16_nufn[slot]++; snprintf(d16_ufn[slot][fi], 48, "%s", fnm); d16_ucnt[slot][fi] = 0; }
--               if (fi != 9999 && d16_ucnt[slot][fi] < (strstr(nm, "fa16gcoha4") ? 2 : 3)) {
-+               if (fi != 9999 && d16_ucnt[slot][fi] < 6 && _fhigh > 0 && _fbuf[0]) {
-                   d16_ucnt[slot][fi]++;
--                  for (unsigned kb = 0; kb < 6 && kb < _fhigh; kb++) {
--                     if (!_fbuf[kb] || d16_nuni[slot] >= 360) continue;
--                     NSUInteger len = [(BGMTLBuffer *)_fbuf[kb] length], off = _foff[kb], have = len > off ? (len - off) / 4 : 0;
--                     const float *f = (const float *)((const uint8_t *)[(BGMTLBuffer *)_fbuf[kb] contents] + off);
--                     char fl[300] = ""; size_t fn = 0;
--                     for (unsigned z = 0; z < have && z < 16 && fn < sizeof(fl) - 16; z++) fn += snprintf(fl + fn, sizeof(fl) - fn, "%s%.4g", z ? " " : "", f[z]);
--                     d16_nuni[slot]++;
--                     BG_LOG("DIAG d16u %s kb=%u len=%lu off=%lu v=[%s]\n", fnm, kb, (unsigned long)len, (unsigned long)off, fl);
-+                  NSUInteger len = [(BGMTLBuffer *)_fbuf[0] length], off = _foff[0], have = len > off ? (len - off) / 4 : 0;
-+                  const float *f = (const float *)((const uint8_t *)[(BGMTLBuffer *)_fbuf[0] contents] + off);
-+                  for (unsigned z = 0; z < have && z < 72 && d16_nuni[slot] < 359; z += 12, d16_nuni[slot]++) {
-+                     char fl[260] = ""; size_t fn = 0;
-+                     for (unsigned k = z; k < z + 12 && k < have && k < 72; k++) fn += snprintf(fl + fn, sizeof(fl) - fn, "%s%.6g", k > z ? " " : "", f[k]);
-+                     BG_LOG("DIAG d27u %s off=%lu i%u v=[%s]\n", fnm, (unsigned long)off, z, fl);
-                   }
-                }
-             }
-@@ -4067,6 +4075,7 @@
-    if (_clear_stencil_pending) { w->clear_stencil_set = YES; w->clear_stencil = _clear_stencil_v; _clear_stencil_pending = NO; }
-    w->stencil_ref[0] = _stencil_ref[0]; w->stencil_ref[1] = _stencil_ref[1];
-    if (_have_scissor) { w->have_scissor = YES; memcpy(w->scissor, _scissor, sizeof(_scissor)); }
-+   if (_have_vp) { w->have_vp = YES; memcpy(w->vp, _vp, sizeof(_vp)); }
-    if (_have_range) { w->have_range = YES; w->depth_range[0] = _range[0]; w->depth_range[1] = _range[1]; }
-    w->primitive = prim; w->vstart = start; w->vcount_verts = count; w->instances = inst; w->base_instance = bi;
-    w->index_buffer = [ib retain]; w->index_type = it; w->index_offset = io; w->base_vertex = bv;
-diff --git a/air/air_metal.c b/air/air_metal.c
---- a/air/air_metal.c
-+++ b/air/air_metal.c
-@@ -928,14 +928,15 @@
- d25_dump_nir(const char *entry, nir_shader *nir)
- {
-    if (!entry || !nir) return;
--   if (nir->info.stage != MESA_SHADER_FRAGMENT || !strncmp(entry, "fa16", 4) || !strncmp(entry, "fiea", 4))
-+   if (nir->info.stage != MESA_SHADER_FRAGMENT ||
-+       !(strstr(entry, "fiea") || strstr(entry, "fi2a") || strstr(entry, "fa17") || strstr(entry, "primitive_")))
-       return;
-    static char done[24][96]; static unsigned ndone;
-    for (unsigned i = 0; i < ndone; i++) if (!strcmp(done[i], entry)) return;
-    if (ndone >= 24) return;
-    snprintf(done[ndone++], 96, "%s", entry);
--   mkdir("/private/var/tmp/t26", 0777);
--   char fn[192]; snprintf(fn, sizeof(fn), "/private/var/tmp/t26/nir_%d_%s.txt", (int)getpid(), entry);
-+   mkdir("/private/var/tmp/t27", 0777);
-+   char fn[192]; snprintf(fn, sizeof(fn), "/private/var/tmp/t27/nir_%d_%s.txt", (int)getpid(), entry);
-    FILE *f = fopen(fn, "w");
-    if (!f) return;
-    nir_print_shader(nir, f);
-@@ -8442,6 +8443,11 @@
-       no_shadow = getenv("RWA_NO_STATE_SHADOW") && getenv("RWA_NO_STATE_SHADOW")[0] == '1';
-    const bool shadow = !no_shadow && device->last.valid;
-    struct pipe_viewport_state vp;
-+   float vx = 0.0f, vy = 0.0f, vw = w, vh = h;
-+   if (draw->viewport && draw->viewport[2] > 0.0f && draw->viewport[3] > 0.0f) {
-+      vx = draw->viewport[0]; vy = draw->viewport[1];
-+      vw = draw->viewport[2]; vh = draw->viewport[3];
-+   }
-    memset(&vp, 0, sizeof(vp));   /* compared with memcmp below: no stray padding */
-    vp = (struct pipe_viewport_state){
-       /* The y scale is NEGATIVE, and that is Metal's rule rather than a convention picked
-@@ -8456,8 +8462,8 @@
-        * it is landed against -- it must turn from (100+x, 200+y, ...) into
-        * (100+x, 200+(3-y), ...), the texture mirrored vertically, on both back ends.
-        */
--      .scale = { w / 2.0f, -(h / 2.0f), zfar - znear },
--      .translate = { w / 2.0f, h / 2.0f, znear } };
-+      .scale = { vw / 2.0f, -(vh / 2.0f), zfar - znear },
-+      .translate = { vx + vw / 2.0f, vy + vh / 2.0f, znear } };
-    if (!shadow || memcmp(&vp, &device->last.viewport, sizeof(vp))) {
-       pipe->set_viewport_states(pipe, 0, 1, &vp);
-       device->last.viewport = vp;
-diff --git a/air/air_metal.h b/air/air_metal.h
---- a/air/air_metal.h
-+++ b/air/air_metal.h
-@@ -1362,6 +1362,10 @@
- 	 * left origin, which is Gallium's window space under this library's flipped
- 	 * viewport. Appended, like the fields above. */
- 	const unsigned *scissor;
-+
-+	/* Chlorophyll: MTLViewport's originX, originY, width, height in attachment pixels (top-left
-+	 * origin), or NULL for the whole attachment. Appended for the same reason as scissor. */
-+	const float *viewport;
- };
- 
- int rwa_render_draw(struct rwa_render *render, const struct rwa_draw *draw,
+@@ -3068,23 +3068,25 @@ bg_page_mask(unsigned rx, unsigned ry, unsigned rw, unsigned rh)
+       /* a CAMetalLayer drawable: CoreAnimation made the IOSurface and sends the device this one message; the texture IS that memory */
+       bg_lock();
+       _tex = rwa_texture_from_surface([device rwa], &_shape, (int)IOSurfaceGetID((IOSurfaceRef)surface), 0, 0, why, sizeof(why));
+-      /* iOS 26 CoreAnimation hands small surfaces with a pitch the Adreno cannot map (480 bytes a row: 120 BGRA texels; its
+-       * compute_average_luma samples one). Such a texture gets its own memory and the surface's pixels are copied in at each
+-       * use, like the no-copy textures below; good for sampling, which is all CA does with them. */
+-      if (!_tex && IOSurfaceGetBytesPerRow((IOSurfaceRef)surface) % 64 != 0) {
+-         char why2[512] = { 0 };
+-         _tex = rwa_texture_create([device rwa], &_shape, why2, sizeof(why2));
+-         if (_tex) _surfCopy = YES;
+-      }
+       /* Chlorophyll: CoreAnimation's backing stores of transparent layers (iOS 26 SpringBoard's icon glyphs among them) are
+        * two-plane MTLPixelFormatRGB10A8_2P_XR10 surfaces: XR10 RGB in plane 0, 8-bit alpha in plane 1. The Adreno has no such
+        * format and libbgair imports one plane at most, so the texture gets its own BGRA8 memory (550's stand-in) and the
+-       * surface is decoded into it when it changes (rwaTexture). Refused before: ~600 layers in 2 minutes, all dropped. */
++       * surface is decoded into it when it changes (rwaTexture). This must come BEFORE the generic pitch fallback below:
++       * a two-plane surface whose pitch is not 64-aligned used to take the plain-copy branch, copying packed XR10 words
++       * into a BGRA8 texture without decoding (pale / missing icon glyph layers). */
+       if (!_tex && ([d pixelFormat] == 550 || [d pixelFormat] == 542) && IOSurfaceGetPlaneCount((IOSurfaceRef)surface) >= 2) {
+          char why2[512] = { 0 };
+          _tex = rwa_texture_create([device rwa], &_shape, why2, sizeof(why2));
+          if (_tex) { _surfCopy = YES; _xr2p = ([d pixelFormat] == 550); _rgb2p = ([d pixelFormat] == 542); }
+       }
++      /* iOS 26 CoreAnimation hands small surfaces with a pitch the Adreno cannot map (480 bytes a row: 120 BGRA texels; its
++       * compute_average_luma samples one). Such a texture gets its own memory and the surface's pixels are copied in at each
++       * use, like the no-copy textures below; good for sampling, which is all CA does with them. */
++      if (!_tex && IOSurfaceGetBytesPerRow((IOSurfaceRef)surface) % 64 != 0) {
++         char why2[512] = { 0 };
++         _tex = rwa_texture_create([device rwa], &_shape, why2, sizeof(why2));
++         if (_tex) _surfCopy = YES;
++      }
+       if (_tex && (_xr2p || _rgb2p) && !bg_trace()) {   // diag12: every new texture object wrapping an XR surface, and the surface's seed at that moment
+          static unsigned d_xrnew; if (d_xrnew++ < 200)
+             BG_LOG("DIAG xr new ms=%llu t=%p sid=%u %ux%u seed=%u\n", (unsigned long long)(clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1000000), self,
