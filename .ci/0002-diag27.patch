@@ -1,7 +1,49 @@
 diff --git a/src/bgmtl.m b/src/bgmtl.m
 --- a/src/bgmtl.m
 +++ b/src/bgmtl.m
-@@ -4018,21 +4018,19 @@
+@@ -294,6 +294,8 @@
+    float depth_range[2];
+    BOOL have_scissor;
+    unsigned scissor[4];
++   BOOL have_vp;
++   float vp[4];
+    // texture blits: source/destination slice+level, origins and the size of the region, buffer layout
+    unsigned clear_mask;            // BG_WORK_CLEAR: bit i = colour attachment i is MTLLoadActionClear to clear_vals[i]
+    float clear_vals[8][4];
+@@ -604,6 +606,8 @@
+    float _range[2];
+    BOOL _have_scissor;
+    unsigned _scissor[4];
++   BOOL _have_vp;
++   float _vp[4];
+    unsigned _d18enc;                // diag18: encoder sequence number
+    unsigned _d20_draws;             // diag20: draws recorded in this pass
+ }
+@@ -2085,6 +2089,7 @@
+          dr.stencil_reference[0] = w->stencil_ref[0]; dr.stencil_reference[1] = w->stencil_ref[1];
+          if (w->have_range) dr.depth_range = w->depth_range;
+          if (w->have_scissor) dr.scissor = w->scissor;
++         if (w->have_vp) dr.viewport = w->vp;
+          dr.vertex = (struct rwa_bindings){ .buffers = vb, .buffer_count = w->vcount };
+          dr.fragment = (struct rwa_bindings){ .buffers = fb, .buffer_count = w->count, .textures = texs, .texture_count = w->texture_count,
+                                               .samplers = smps, .sampler_count = w->sampler_count };
+@@ -3819,6 +3824,7 @@
+ {
+    BG_TRACE("setViewport %g %g %g %g z %g..%g\n", v.originX, v.originY, v.width, v.height, v.znear, v.zfar);
+    _range[0] = (float)v.znear; _range[1] = (float)v.zfar; _have_range = YES;
++   _vp[0] = (float)v.originX; _vp[1] = (float)v.originY; _vp[2] = (float)v.width; _vp[3] = (float)v.height; _have_vp = YES;
+ }
+ - (void)setDepthStencilState:(id)state { BG_TRACE("setDepthStencilState %p\n", state); [_depth_state release]; _depth_state = [state retain]; }
+ - (void)setStencilReferenceValue:(uint32_t)v { BG_TRACE("setStencilReference %u\n", v); _stencil_ref[0] = _stencil_ref[1] = v; }
+@@ -4014,25 +4020,27 @@
+                          (unsigned)((uintptr_t)pr & 0xffffffffu), pw, ph, (unsigned)[pr pixelFormat], fl);
+                }
+             }
++            { static unsigned d28d_n; if (d28d_n++ < 800)
++               BG_LOG("DIAG d28d %s vp=%.1f,%.1f,%.1fx%.1f sc=%u,%u,%ux%u\n", nm,
++                      _have_vp ? _vp[0] : -1.0, _have_vp ? _vp[1] : -1.0, _have_vp ? _vp[2] : -1.0, _have_vp ? _vp[3] : -1.0,
++                      _have_scissor ? _scissor[0] : 0u, _have_scissor ? _scissor[1] : 0u, _have_scissor ? _scissor[2] : 0u, _have_scissor ? _scissor[3] : 0u); }
+             BG_LOG("DIAG d16 ms=%llu %s cb=%u e=%u nc=%u sc=%u pf=%u/%u/%u wm=%x/%x/%x tg=[%s|%s|%s] %s ff=%x p%lu vc%lu ic%lu%s tx=[%s]\n",
                     d16_ms(), getprogname(), [_cb bg18Id], _d18enc, _ncolor, (_color[0] ? (unsigned)[_color[0] sampleCount] : 0u), (unsigned)rp16->_cpf[0], (unsigned)rp16->_cpf[1], (unsigned)rp16->_cpf[2],
                     rp16->_cwm[0], rp16->_cwm[1], rp16->_cwm[2], tg[0], tg[1], tg[2], nm, rp16->_ff,
                     (unsigned long)prim, (unsigned long)count, (unsigned long)inst, ib ? " idx" : "", tx);
@@ -31,6 +73,14 @@ diff --git a/src/bgmtl.m b/src/bgmtl.m
                    }
                 }
              }
+@@ -4067,6 +4075,7 @@
+    if (_clear_stencil_pending) { w->clear_stencil_set = YES; w->clear_stencil = _clear_stencil_v; _clear_stencil_pending = NO; }
+    w->stencil_ref[0] = _stencil_ref[0]; w->stencil_ref[1] = _stencil_ref[1];
+    if (_have_scissor) { w->have_scissor = YES; memcpy(w->scissor, _scissor, sizeof(_scissor)); }
++   if (_have_vp) { w->have_vp = YES; memcpy(w->vp, _vp, sizeof(_vp)); }
+    if (_have_range) { w->have_range = YES; w->depth_range[0] = _range[0]; w->depth_range[1] = _range[1]; }
+    w->primitive = prim; w->vstart = start; w->vcount_verts = count; w->instances = inst; w->base_instance = bi;
+    w->index_buffer = [ib retain]; w->index_type = it; w->index_offset = io; w->base_vertex = bv;
 diff --git a/air/air_metal.c b/air/air_metal.c
 --- a/air/air_metal.c
 +++ b/air/air_metal.c
@@ -53,3 +103,40 @@ diff --git a/air/air_metal.c b/air/air_metal.c
     FILE *f = fopen(fn, "w");
     if (!f) return;
     nir_print_shader(nir, f);
+@@ -8442,6 +8443,11 @@
+       no_shadow = getenv("RWA_NO_STATE_SHADOW") && getenv("RWA_NO_STATE_SHADOW")[0] == '1';
+    const bool shadow = !no_shadow && device->last.valid;
+    struct pipe_viewport_state vp;
++   float vx = 0.0f, vy = 0.0f, vw = w, vh = h;
++   if (draw->viewport && draw->viewport[2] > 0.0f && draw->viewport[3] > 0.0f) {
++      vx = draw->viewport[0]; vy = draw->viewport[1];
++      vw = draw->viewport[2]; vh = draw->viewport[3];
++   }
+    memset(&vp, 0, sizeof(vp));   /* compared with memcmp below: no stray padding */
+    vp = (struct pipe_viewport_state){
+       /* The y scale is NEGATIVE, and that is Metal's rule rather than a convention picked
+@@ -8456,8 +8462,8 @@
+        * it is landed against -- it must turn from (100+x, 200+y, ...) into
+        * (100+x, 200+(3-y), ...), the texture mirrored vertically, on both back ends.
+        */
+-      .scale = { w / 2.0f, -(h / 2.0f), zfar - znear },
+-      .translate = { w / 2.0f, h / 2.0f, znear } };
++      .scale = { vw / 2.0f, -(vh / 2.0f), zfar - znear },
++      .translate = { vx + vw / 2.0f, vy + vh / 2.0f, znear } };
+    if (!shadow || memcmp(&vp, &device->last.viewport, sizeof(vp))) {
+       pipe->set_viewport_states(pipe, 0, 1, &vp);
+       device->last.viewport = vp;
+diff --git a/air/air_metal.h b/air/air_metal.h
+--- a/air/air_metal.h
++++ b/air/air_metal.h
+@@ -1362,6 +1362,10 @@
+ 	 * left origin, which is Gallium's window space under this library's flipped
+ 	 * viewport. Appended, like the fields above. */
+ 	const unsigned *scissor;
++
++	/* Chlorophyll: MTLViewport's originX, originY, width, height in attachment pixels (top-left
++	 * origin), or NULL for the whole attachment. Appended for the same reason as scissor. */
++	const float *viewport;
+ };
+ 
+ int rwa_render_draw(struct rwa_render *render, const struct rwa_draw *draw,
