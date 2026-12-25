@@ -2,9 +2,14 @@ name: chlorophyll-ios26
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - ".ci/0001-rgb8-444-2p.patch"
+      - ".ci/0002-diag27.patch"
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
@@ -42,6 +47,7 @@ jobs:
           git fetch --depth 1 origin 3f17929f8ae519d02788701ca473acbb7ced9728
           git -c advice.detachedHead=false checkout FETCH_HEAD
           git apply "$GITHUB_WORKSPACE/.ci/0001-rgb8-444-2p.patch"
+          if [ -f "$GITHUB_WORKSPACE/.ci/0002-diag27.patch" ]; then git apply "$GITHUB_WORKSPACE/.ci/0002-diag27.patch"; fi
           git submodule update --init --depth 1 mesa libdrm
           du -sh mesa libdrm
           ls mesa/meson.build libdrm/include/drm/drm.h
@@ -125,7 +131,7 @@ jobs:
           Cflags: -I$HERE/libdrm/include/drm -I$HERE/libdrm
           Libs: -L$D/drm-host -ldrm
           EOP
-          sed -i '' "s|managarm'\].contains(host_machine.system())|managarm'].contains(host_machine.system()) or (host_machine.system() == 'darwin' and host_machine.subsystem() == 'ios')|" mesa/meson.build
+          sed -i '' "s|managarm'].contains(host_machine.system())|managarm'].contains(host_machine.system()) or (host_machine.system() == 'darwin' and host_machine.subsystem() == 'ios')|" mesa/meson.build
           python3 "$GITHUB_WORKSPACE/.ci/air_compat.py" "$D/mesa"
           ls -l mesa/src/compiler/air | head -5
           df -h /
@@ -204,3 +210,10 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      - name: publish-latest
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view ci-latest >/dev/null 2>&1 || gh release create ci-latest --prerelease --title "CI latest build" --notes "automatic build"
+          gh release upload ci-latest "$RUNNER_TEMP/out/Chlorophyll-ios26.tar.gz" "$RUNNER_TEMP/out/Chlorophyll-ios26.tar.gz.sha256" --clobber
