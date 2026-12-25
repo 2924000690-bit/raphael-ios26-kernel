@@ -1,0 +1,55 @@
+diff --git a/src/bgmtl.m b/src/bgmtl.m
+--- a/src/bgmtl.m
++++ b/src/bgmtl.m
+@@ -4018,21 +4018,19 @@
+                    d16_ms(), getprogname(), [_cb bg18Id], _d18enc, _ncolor, (_color[0] ? (unsigned)[_color[0] sampleCount] : 0u), (unsigned)rp16->_cpf[0], (unsigned)rp16->_cpf[1], (unsigned)rp16->_cpf[2],
+                    rp16->_cwm[0], rp16->_cwm[1], rp16->_cwm[2], tg[0], tg[1], tg[2], nm, rp16->_ff,
+                    (unsigned long)prim, (unsigned long)count, (unsigned long)inst, ib ? " idx" : "", tx);
+-            if ((strstr(nm, "fiea") || strstr(nm, "fi2a") || strstr(nm, "fa16gcoha4")) && d16_nuni[slot] < 360) {
++            if ((strstr(nm, "fi2a2ea3dja6gcoha4") || strstr(nm, "fi2a2ea3dfba5gcoha4") || strstr(nm, "fiea2fa3")) && d16_nuni[slot] < 360) {
+                const char *fnm = strchr(nm, '+'); fnm = fnm ? fnm + 1 : nm;
+                unsigned fi = 9999;
+                for (unsigned i = 0; i < d16_nufn[slot]; i++) if (!strcmp(d16_ufn[slot][i], fnm)) { fi = i; break; }
+                if (fi == 9999 && d16_nufn[slot] < 20) { fi = d16_nufn[slot]++; snprintf(d16_ufn[slot][fi], 48, "%s", fnm); d16_ucnt[slot][fi] = 0; }
+-               if (fi != 9999 && d16_ucnt[slot][fi] < (strstr(nm, "fa16gcoha4") ? 2 : 3)) {
++               if (fi != 9999 && d16_ucnt[slot][fi] < 6 && _fhigh > 0 && _fbuf[0]) {
+                   d16_ucnt[slot][fi]++;
+-                  for (unsigned kb = 0; kb < 6 && kb < _fhigh; kb++) {
+-                     if (!_fbuf[kb] || d16_nuni[slot] >= 360) continue;
+-                     NSUInteger len = [(BGMTLBuffer *)_fbuf[kb] length], off = _foff[kb], have = len > off ? (len - off) / 4 : 0;
+-                     const float *f = (const float *)((const uint8_t *)[(BGMTLBuffer *)_fbuf[kb] contents] + off);
+-                     char fl[300] = ""; size_t fn = 0;
+-                     for (unsigned z = 0; z < have && z < 16 && fn < sizeof(fl) - 16; z++) fn += snprintf(fl + fn, sizeof(fl) - fn, "%s%.4g", z ? " " : "", f[z]);
+-                     d16_nuni[slot]++;
+-                     BG_LOG("DIAG d16u %s kb=%u len=%lu off=%lu v=[%s]\n", fnm, kb, (unsigned long)len, (unsigned long)off, fl);
++                  NSUInteger len = [(BGMTLBuffer *)_fbuf[0] length], off = _foff[0], have = len > off ? (len - off) / 4 : 0;
++                  const float *f = (const float *)((const uint8_t *)[(BGMTLBuffer *)_fbuf[0] contents] + off);
++                  for (unsigned z = 0; z < have && z < 72 && d16_nuni[slot] < 359; z += 12, d16_nuni[slot]++) {
++                     char fl[260] = ""; size_t fn = 0;
++                     for (unsigned k = z; k < z + 12 && k < have && k < 72; k++) fn += snprintf(fl + fn, sizeof(fl) - fn, "%s%.6g", k > z ? " " : "", f[k]);
++                     BG_LOG("DIAG d27u %s off=%lu i%u v=[%s]\n", fnm, (unsigned long)off, z, fl);
+                   }
+                }
+             }
+diff --git a/air/air_metal.c b/air/air_metal.c
+--- a/air/air_metal.c
++++ b/air/air_metal.c
+@@ -928,14 +928,15 @@
+ d25_dump_nir(const char *entry, nir_shader *nir)
+ {
+    if (!entry || !nir) return;
+-   if (nir->info.stage != MESA_SHADER_FRAGMENT || !strncmp(entry, "fa16", 4) || !strncmp(entry, "fiea", 4))
++   if (nir->info.stage != MESA_SHADER_FRAGMENT ||
++       !(strstr(entry, "fiea") || strstr(entry, "fi2a") || strstr(entry, "fa17") || strstr(entry, "primitive_")))
+       return;
+    static char done[24][96]; static unsigned ndone;
+    for (unsigned i = 0; i < ndone; i++) if (!strcmp(done[i], entry)) return;
+    if (ndone >= 24) return;
+    snprintf(done[ndone++], 96, "%s", entry);
+-   mkdir("/private/var/tmp/t26", 0777);
+-   char fn[192]; snprintf(fn, sizeof(fn), "/private/var/tmp/t26/nir_%d_%s.txt", (int)getpid(), entry);
++   mkdir("/private/var/tmp/t27", 0777);
++   char fn[192]; snprintf(fn, sizeof(fn), "/private/var/tmp/t27/nir_%d_%s.txt", (int)getpid(), entry);
+    FILE *f = fopen(fn, "w");
+    if (!f) return;
+    nir_print_shader(nir, f);
