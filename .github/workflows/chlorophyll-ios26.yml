@@ -7,6 +7,7 @@ on:
     paths:
       - ".ci/0001-rgb8-444-2p.patch"
       - ".ci/0002-diag27.patch"
+      - ".github/workflows/chlorophyll-ios26.yml"
 
 permissions:
   contents: write
@@ -14,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
