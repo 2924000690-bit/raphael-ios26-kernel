@@ -37,3 +37,4 @@ index e1f2605..10aa87f 100644
        if (_tex && (_xr2p || _rgb2p) && !bg_trace()) {   // diag12: every new texture object wrapping an XR surface, and the surface's seed at that moment
           static unsigned d_xrnew; if (d_xrnew++ < 200)
              BG_LOG("DIAG xr new ms=%llu t=%p sid=%u %ux%u seed=%u\n", (unsigned long long)(clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1000000), self,
+
